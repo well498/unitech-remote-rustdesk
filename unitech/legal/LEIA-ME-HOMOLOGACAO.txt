@@ -1,0 +1,25 @@
+UNITECH Remote - pacote de HOMOLOGAÇÃO (pré-release)
+
+ATENÇÃO: OS EXECUTÁVEIS DESTA VERSÃO NÃO SÃO ASSINADOS DIGITALMENTE.
+  - UNITECH-Remote-Portable-x64.exe  (não assinado)
+  - UNITECH-Remote-Setup-x64.msi     (não assinado)
+O Windows SmartScreen e alguns antivírus podem exibir alertas. Antes de executar, confira o
+SHA-256 com o arquivo SHA256SUMS.txt:
+  PowerShell:  Get-FileHash .\UNITECH-Remote-Setup-x64.msi -Algorithm SHA256
+  Linux:       sha256sum -c SHA256SUMS.txt
+
+Uso exclusivo em ambiente de homologação. Não instalar em equipamentos de produção.
+
+Arquivos:
+  UNITECH-Remote-Portable-x64.exe        versão portátil (também oferece "Instalar")
+  UNITECH-Remote-Setup-x64.msi           instalador (cria o serviço "UNITECH-Remote")
+  UNITECH-Remote-Server-Linux-x86-64.tar.gz  servidor HBBS+HBBR para Linux x86-64
+  UNITECH-Remote-Server-Linux-arm64.tar.gz   servidor HBBS+HBBR para Linux ARM64
+  UNITECH-Remote-Testes-Windows.zip      resultados e capturas dos testes automatizados
+  UNITECH-Remote-Licencas.zip            AGPL-3.0, avisos e licenças de terceiros
+  SHA256SUMS.txt                         hashes SHA-256
+
+Esta versão não traz servidor pré-configurado: informe o Servidor de ID e a Key em
+Configurações > Rede (ou use o procedimento em unitech/docs/TESTE-DOIS-COMPUTADORES.md).
+
+Código-fonte (AGPL-3.0): https://github.com/well498/unitech-remote-rustdesk

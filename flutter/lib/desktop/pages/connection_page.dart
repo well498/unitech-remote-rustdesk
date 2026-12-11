@@ -15,6 +15,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 
 import '../../common.dart';
+import '../../unitech.dart';
 import '../../common/formatter/id_formatter.dart';
 import '../../common/widgets/peer_tab_page.dart';
 import '../../common/widgets/autocomplete.dart';
@@ -560,7 +561,19 @@ class _ConnectionPageState extends State<ConnectionPage>
                     child: Text(translate("Connect")),
                   ),
                 ),
-                const SizedBox(width: 8),
+                if (kUnitechSimpleConnectBar) ...[
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    height: 28.0,
+                    child: OutlinedButton.icon(
+                      onPressed: () => onConnect(isFileTransfer: true),
+                      icon: const Icon(Icons.folder_copy_outlined, size: 16),
+                      label: Text(translate('Transfer file')),
+                    ),
+                  ),
+                ],
+                if (!kUnitechSimpleConnectBar) const SizedBox(width: 8),
+                if (!kUnitechSimpleConnectBar)
                 Container(
                   height: 28.0,
                   width: 28.0,

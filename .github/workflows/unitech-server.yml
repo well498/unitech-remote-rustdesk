@@ -1,12 +1,13 @@
 # UNITECH Remote - build do servidor próprio (hbbs + hbbr + rustdesk-utils) para Linux.
 # Fonte: server/ (rustdesk-server 1.1.16). Gera binários estáticos (musl) para o Mini PC.
+# Também é chamado pelo workflow do Windows (workflow_call) para compor a release.
 name: UNITECH Remote - Servidor Linux
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [main]
-    tags: ["v*"]
     paths:
       - "server/**"
       - "unitech/server/**"
@@ -49,17 +50,21 @@ jobs:
 
       - name: Package
         run: |
-          out=unitech-remote-server-${{ matrix.target }}
+          case "${{ matrix.target }}" in x86_64*) arch=x86-64;; aarch64*) arch=arm64;; esac
+          out=UNITECH-Remote-Server-Linux-$arch
           mkdir -p $out
           cp server/target/${{ matrix.target }}/release/{hbbs,hbbr,rustdesk-utils} $out/
           cp -r unitech/server/* $out/
           cp server/LICENSE $out/LICENSE
           (cd $out && sha256sum hbbs hbbr rustdesk-utils > SHA256SUMS.txt)
+          cp unitech/tests/server_smoke_test.py $out/
+          mkdir -p $out/protos && cp server/libs/hbb_common/protos/rendezvous.proto $out/protos/
           tar czf $out.tar.gz $out
+          echo "PKG=$out" >> $GITHUB_ENV
 
       - name: Upload
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: unitech-remote-server-${{ matrix.target }}
-          path: unitech-remote-server-${{ matrix.target }}.tar.gz
+          path: ${{ env.PKG }}.tar.gz
           if-no-files-found: error

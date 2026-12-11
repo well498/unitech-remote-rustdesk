@@ -18,7 +18,13 @@ import tempfile
 import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROTO_DIR = os.path.join(HERE, "..", "..", "server", "libs", "hbb_common", "protos")
+PROTO_DIR = next(
+    d for d in (
+        os.path.join(HERE, "protos"),  # pacote do servidor
+        os.path.join(HERE, "..", "..", "server", "libs", "hbb_common", "protos"),  # repositório
+    )
+    if os.path.isfile(os.path.join(d, "rendezvous.proto"))
+)
 
 
 def load_proto():

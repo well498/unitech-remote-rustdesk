@@ -191,6 +191,10 @@ pub async fn listen_signal() -> Result<()> {
 
 
 pub fn check_software_update() {
+    // UNITECH Remote: no daily version query to api.rustdesk.com (it only produced a log line).
+    if std::env::var("UNITECH_ALLOW_UPDATE_CHECK").map_or(true, |v| v != "Y") {
+        return;
+    }
     const ONE_DAY_IN_SECONDS: u64 = 60 * 60 * 24;
     std::thread::spawn(move || loop {
         std::thread::spawn(move || allow_err!(check_software_update_()));

@@ -9,6 +9,7 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/consts.dart';
+import 'package:flutter_hbb/unitech.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/page_body.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_keyboard_shortcuts_page.dart';
@@ -2675,6 +2676,19 @@ class _AboutState extends State<_About> {
                   },
                   child: Text(
                     translate('Website'),
+                    style: linkStyle,
+                  ).marginSymmetric(vertical: 4.0)),
+              SelectionArea(
+                  child: Text(
+                          '$kUnitechProductName $kUnitechVersion — UNITECH BRASIL.\n'
+                          'Versão modificada do RustDesk $version, distribuída sob a licença AGPL-3.0.')
+                      .marginSymmetric(vertical: 4.0)),
+              InkWell(
+                  onTap: () {
+                    launchUrlString(kUnitechSourceUrl);
+                  },
+                  child: Text(
+                    'Código-fonte: $kUnitechSourceUrl',
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
               Container(
