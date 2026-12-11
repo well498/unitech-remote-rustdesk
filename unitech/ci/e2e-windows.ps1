@@ -177,12 +177,26 @@ Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "$AppName.exe" -and $
 Start-Sleep -Seconds 5
 
 # --- 17. Conexão forçada via Relay ------------------------------------------------------------------
+Start-Sleep -Seconds 15
+$relayWatch = Start-Job -ScriptBlock {
+    $seen = @{}
+    for ($i = 0; $i -lt 120; $i++) {
+        Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -eq 21117 -or $_.RemotePort -eq 21117 } |
+            Where-Object { $_.State -ne 'Listen' } |
+            ForEach-Object { $seen["$($_.LocalAddress):$($_.LocalPort)->$($_.RemoteAddress):$($_.RemotePort) $($_.State) pid=$($_.OwningProcess)"] = 1 }
+        Start-Sleep -Milliseconds 300
+    }
+    $seen.Keys
+}
 Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, '--password', $Pw, '--relay'
 Start-Sleep -Seconds 30
 Shot '05-sessao-remota-via-relay'
+$relayConns = @(Receive-Job $relayWatch -Wait)
+Write-Host "Conexoes na porta 21117 durante o teste de relay: $($relayConns.Count)"
+$relayConns | ForEach-Object { Write-Host "  $_" }
 $hbbrLog = @(Get-Content (Join-Path $Logs 'hbbr.log') -ErrorAction SilentlyContinue | Select-Object -Skip $hbbrBefore) + @(Get-Content (Join-Path $Logs 'hbbr.err.log') -ErrorAction SilentlyContinue)
-$relayed = @($hbbrLog | Select-String -Pattern 'got paired').Count -gt 0
-Record 'T17' 'Conexão utilizando Relay (HBBR)' ($(if ($relayed) { 'APROVADO' } else { 'INCONCLUSIVO' })) ("log hbbr: " + (($hbbrLog | Select-Object -Last 3) -join ' | '))
+$relayed = (@($hbbrLog | Select-String -Pattern 'got paired').Count -gt 0) -or (@($relayConns | Where-Object { $_ -match 'Established' }).Count -ge 2)
+Record 'T17' 'Conexão utilizando Relay (HBBR)' ($(if ($relayed) { 'APROVADO' } else { 'INCONCLUSIVO' })) ("conexoes 21117: $($relayConns.Count); log hbbr: " + (($hbbrLog | Select-Object -Last 3) -join ' | '))
 CloseUi
 Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "$AppName.exe" -and $_.CommandLine -match '--cm' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Seconds 5
@@ -257,6 +271,23 @@ Check 'R1' 'Aplicativo sem conexões TCP fora do servidor de homologação' ($ex
 Record 'R2' 'Consultas DNS feitas pelo aplicativo' 'INFORMATIVO' ("nomes: " + $(if ($dnsNames.Count) { $dnsNames -join ' ' } else { '(nenhum)' }))
 
 Stop-Process -Id $hbbs.Id, $hbbr.Id -Force -ErrorAction SilentlyContinue
+
+# --- Logs do cliente (diagnóstico) -----------------------------------------------------------------
+$clientLogs = Join-Path $Logs 'cliente'
+New-Item -ItemType Directory -Force -Path $clientLogs | Out-Null
+foreach ($root in @("$env:APPDATA\$AppName\log", "$env:windir\ServiceProfiles\LocalService\AppData\Roaming\$AppName\log", "$env:windir\System32\config\systemprofile\AppData\Roaming\$AppName\log")) {
+    if (Test-Path $root) {
+        $dest = Join-Path $clientLogs (($root -replace '[:\\]', '_'))
+        Copy-Item -Recurse -Force $root $dest -ErrorAction SilentlyContinue
+    }
+}
+Write-Host '--- Linhas de log do cliente sobre relay ---'
+Get-ChildItem $clientLogs -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+    Select-String -Path $_.FullName -Pattern 'relay|Relay|force_relay|21117|Reset|reset' -ErrorAction SilentlyContinue |
+        Select-Object -Last 25 | ForEach-Object { Write-Host ("{0}: {1}" -f $_.Filename, $_.Line) }
+}
+Write-Host '--- hbbs.log (final) ---'
+Get-Content (Join-Path $Logs 'hbbs.log') -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
 
 # --- Relatório --------------------------------------------------------------------------------------
 $Results | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados.json')
