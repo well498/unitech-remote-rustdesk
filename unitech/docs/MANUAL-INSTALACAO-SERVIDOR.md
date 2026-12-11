@@ -59,7 +59,7 @@ Trocar depois o IP/DNS anunciado: edite `/etc/unitech-remote-server/server.env`
 ```bash
 systemctl status unitech-hbbs unitech-hbbr                         # instalação permanente
 pip install protobuf grpcio-tools
-python3 server_smoke_test.py <IP_DO_SERVIDOR> "<KEY>"              # deve terminar em 7/7
+python3 server_smoke_test.py <IP_DO_SERVIDOR> "<KEY>"              # deve terminar em 8/8
 ```
 
 Use o IP de rede (não `127.0.0.1`: conexões locais na porta 21115 são tratadas como

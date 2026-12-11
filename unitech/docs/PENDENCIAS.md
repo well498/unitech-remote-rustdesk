@@ -1,33 +1,32 @@
 # Pendências — UNITECH Remote
 
-Situação ao final da etapa 1 (10/12/2026).
+Situação na versão **0.1.0-alpha** (11/12/2026). A versão comercial só será liberada após testes
+reais de acesso remoto entre computadores em redes diferentes.
 
-## Dependem da UNITECH
+## Bloqueiam a versão comercial
 
-| # | Pendência | Por quê |
+| # | Pendência | Como resolver |
 |---|---|---|
-| P1 | Artes da marca: logotipo SVG (ou PNG ≥ 1024 px transparente), versões clara/escura, ícone quadrado, cores institucionais em HEX | Necessárias para a etapa 2 (ver `MAPA-IDENTIDADE-VISUAL.md`) |
-| P2 | Endereço definitivo do servidor (IP fixo local e/ou nome DNS público) e arquitetura do Mini PC (x86_64 ou ARM64) | Será gravado como servidor padrão no cliente |
-| P3 | Instalar o servidor no Mini PC com `unitech/server/install.sh` e informar a chave pública gerada | A chave é gravada no cliente na etapa 2; o arquivo `id_ed25519` deve ir para backup |
-| P4 | Redirecionamento de portas no roteador (TCP 21115–21117, UDP 21116) se houver acesso pela internet | Sem isso só funciona na rede local |
-| P5 | Duas máquinas de homologação (Windows 10 e Windows 11) | Roteiro manual em `HOMOLOGACAO.md` |
-| P6 | Certificado de assinatura de código (Authenticode), opcional mas recomendado | Executáveis não assinados geram alerta do SmartScreen/antivírus |
+| B1 | Testes manuais entre **dois computadores em redes diferentes** (itens marcados "MANUAL" em `HOMOLOGACAO.md`): teclado/mouse, aceite e recusa, reconexão, acesso não supervisionado na tela de bloqueio, reinício do Windows | Roteiro `TESTE-DOIS-COMPUTADORES.md` |
+| B2 | **Relay não comprovado automaticamente.** Em máquina única o cliente estabelece antes a conexão direta local e a sessão via relay forçado é encerrada; o HBBR aceita a chave correta (verificação 8) e os dois lados chegam a ele. Precisa ser confirmado entre redes diferentes (cenário em que o relay é usado de fato) | Item 15 do roteiro, com o servidor acessível pela internet |
+| B3 | Servidor definitivo (Mini PC): endereço IP fixo/DNS, portas no roteador (TCP 21115–21117, UDP 21116) e backup da chave | `MANUAL-INSTALACAO-SERVIDOR.md` |
+| B4 | Gravar o servidor padrão no cliente (variáveis do repositório) e gerar nova versão | `SERVIDOR-PADRAO.md` |
+| B5 | Certificado de assinatura de código (Authenticode) — executáveis atuais **não assinados** | Adquirir certificado; incluir etapa de assinatura no workflow |
 
-## Técnicas (próximas etapas)
+## Ajustes menores
 
 | # | Pendência |
 |---|---|
-| T1 | Etapa 2: aplicar nome, ícones, logotipos, cores e servidor/chave padrão (somente arquivos do mapa) |
-| T2 | Executar o roteiro de homologação manual no Windows 10 e 11 com os artefatos do Actions |
-| T3 | O `hbbs` original consulta `api.rustdesk.com` uma vez por dia apenas para registrar no log se há versão nova. Sem efeito funcional; pode ser bloqueado no firewall ou desativado com ajuste mínimo na etapa 2, se desejado |
-| T4 | Publicação de versões (GitHub Releases) a partir de tags `v*` — o workflow hoje só gera artefatos (retenção de 90 dias) |
-| T5 | Build ARM64 do cliente Windows não incluído (fora do escopo inicial Windows 10/11 x64) |
+| A1 | Logotipo positivo derivado (branco → marinho) em uso provisório autorizado; substituir se houver versão positiva oficial |
+| A2 | Assistente do instalador MSI em inglês (textos do WiX); a aplicação já abre em português |
+| A3 | Versão numérica do MSI/EXE segue a do motor (1.5.4); a versão do produto (0.1.0-alpha) aparece na tela "Sobre" e na release. Definir esquema de versão antes de publicar atualizações por MSI |
+| A4 | Links "Site"/"Política de privacidade" da tela "Sobre" apontam para rustdesk.com (créditos do projeto original); avaliar link próprio de privacidade da UNITECH |
+| A5 | Caso residual de DNS `*.nip.io` em redes somente IPv6 (ver `COMUNICACOES-EXTERNAS.md`) |
+| A6 | Build ARM64 do cliente Windows fora do escopo inicial |
 
-## Limitações do ambiente de desenvolvimento (não afetam o produto)
+## Resolvido nesta etapa
 
-- O cliente completo não compila neste ambiente isolado: uma dependência (`libwebm`) é baixada de
-  `chromium.googlesource.com`, host bloqueado aqui. A compilação do cliente é feita no GitHub Actions.
-- Dois testes da `hbb_common` (`test_nat64`, `test_test_if_valid_server`) exigem resolver DNS de
-  sites externos e falham apenas por isso; os outros 108 passam.
-- Os artefatos do Actions não podem ser baixados a partir deste ambiente; devem ser baixados pela
-  página do repositório (Actions → execução → Artifacts).
+- As 2 "falhas de DNS" da etapa 1 eram do ambiente isolado: com DNS disponível, a `hbb_common`
+  passa 110/110 (GitHub Actions).
+- Ordem de inicialização do servidor: o HBBR agora só inicia depois que o HBBS gerou a chave
+  (proteção contra chaves divergentes na primeira execução; nova verificação 8 no teste).

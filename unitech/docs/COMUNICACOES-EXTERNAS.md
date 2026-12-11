@@ -46,7 +46,7 @@ periódico de informações do sistema é o heartbeat/sysinfo para a API web (it
 ### Servidor (Linux, `strace`, 11/12/2026)
 - `hbbs` e `hbbr`: **nenhuma conexão de saída** (`connect()`) para fora da máquina. Os únicos
   envios foram respostas aos clientes do teste e o autoteste do HBBS em `127.0.0.1:21116`.
-- Teste de protocolo: 7/7 aprovado.
+- Teste de protocolo: aprovado (7/7 na versão da época; hoje 8 verificações).
 
 ### Cliente (Windows, GitHub Actions)
 Ver `HOMOLOGACAO.md` (itens R1 e R2) e os arquivos `auditoria-dns.csv` / `auditoria-tcp.txt` em
