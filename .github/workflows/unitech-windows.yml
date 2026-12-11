@@ -359,7 +359,8 @@ jobs:
 
   release:
     name: Publicar pré-release de homologação
-    if: ${{ startsWith(github.ref, 'refs/tags/v') && !cancelled() && needs.build-windows-x64.result == 'success' && needs.server.result == 'success' }}
+    # Publica somente com build, servidor, verificações e testes de homologação aprovados.
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && !cancelled() && needs.build-windows-x64.result == 'success' && needs.server.result == 'success' && needs.checks-linux.result == 'success' && needs.e2e-windows.result == 'success' }}
     needs: [build-windows-x64, server, checks-linux, e2e-windows]
     runs-on: ubuntu-22.04
     permissions:

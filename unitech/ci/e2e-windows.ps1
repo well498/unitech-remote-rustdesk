@@ -196,7 +196,7 @@ Write-Host "Conexoes na porta 21117 durante o teste de relay: $($relayConns.Coun
 $relayConns | ForEach-Object { Write-Host "  $_" }
 $hbbrLog = @(Get-Content (Join-Path $Logs 'hbbr.log') -ErrorAction SilentlyContinue | Select-Object -Skip $hbbrBefore) + @(Get-Content (Join-Path $Logs 'hbbr.err.log') -ErrorAction SilentlyContinue)
 $relayed = (@($hbbrLog | Select-String -Pattern 'got paired').Count -gt 0) -or (@($relayConns | Where-Object { $_ -match 'Established' }).Count -ge 2)
-Record 'T17' 'Conexão utilizando Relay (HBBR)' ($(if ($relayed) { 'APROVADO' } else { 'INCONCLUSIVO' })) ("conexoes 21117: $($relayConns.Count); log hbbr: " + (($hbbrLog | Select-Object -Last 3) -join ' | '))
+Record 'T17' 'Conexão utilizando Relay (HBBR)' ($(if ($relayed) { 'APROVADO' } else { 'INCONCLUSIVO' })) ("conexoes 21117: $($relayConns.Count). Em maquina unica o cliente faz antes a conexao direta local (is_local) e a sessao via relay forcado cai; exige teste entre dois computadores em redes diferentes")
 CloseUi
 Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "$AppName.exe" -and $_.CommandLine -match '--cm' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Seconds 5
