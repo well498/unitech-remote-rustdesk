@@ -38,8 +38,24 @@ python3 unitech/tests/server_smoke_test.py <IP_DO_MINI_PC> "$(cat /var/lib/unite
 
 | Teste | Onde | Resultado |
 |---|---|---|
-| Testes da biblioteca central `hbb_common` (config, senha, criptografia) | Linux | ver relatório da etapa 1 |
-| Compilação Windows x64 + `cargo test --lib` + EXE/MSI | GitHub Actions `windows-2022` | ver execução do workflow |
+| Testes da biblioteca central `hbb_common` (config, senha, criptografia, protocolo) | Linux | ✅ 108/110 — as 2 falhas (`test_nat64`, `test_test_if_valid_server`) exigem DNS externo, indisponível no ambiente isolado |
+| Compilação Windows x64 (Flutter 3.24.5, Rust 1.75, vcpkg) | GitHub Actions `windows-2022`, execução 48682775351 | ✅ Aprovado — 1 h 07 min no total |
+| `cargo test --release --lib` com as features de produção | idem | ✅ 280/280 |
+| `rustdesk.exe --version` | idem | ✅ `1.5.4` |
+| EXE autoextraível (portátil + instalação) | idem | ✅ `rustdesk-1.5.4-x86_64.exe` — SHA-256 `0F18797550E77EADDFA93E7F443829596A833A015C3DC5AE62D7B59F91AD6732` |
+| Instalador MSI | idem | ✅ `rustdesk-1.5.4-x86_64.msi` — SHA-256 `855A09359E895C254BEE4031E86EC2DE9C086F29CBFBC34DF83B7F9407EE8195` |
+
+Os executáveis desta etapa ainda têm nome e marca RustDesk (código original) e não são assinados.
+
+### Kit de instalação do servidor
+
+| Teste | Resultado |
+|---|---|
+| Workflow "Servidor Linux": `cargo test` + build estático musl x86_64 e ARM64 | ✅ Pacotes de 5,9 MB e 5,4 MB |
+| `install.sh` (systemctl simulado) + serviços iniciados como o usuário `unitech-remote` com os mesmos argumentos das units | ✅ Chaves geradas, 7/7 no teste de integração |
+| Reinstalação | ✅ Preserva chaves e banco de IDs |
+| `uninstall.sh` | ✅ Remove binários e serviços, preserva dados |
+| Pendente | Execução real com systemd no Mini PC |
 
 ## Roteiro manual em Windows 10 e 11 (máquinas de homologação)
 

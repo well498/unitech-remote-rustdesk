@@ -31,6 +31,7 @@ systemctl daemon-reload
 systemctl enable --now unitech-hbbr.service unitech-hbbs.service
 
 for _ in $(seq 1 20); do [[ -s "$DATA_DIR/id_ed25519.pub" ]] && break; sleep 0.5; done
+[[ -f "$DATA_DIR/id_ed25519" ]] && chmod 0600 "$DATA_DIR/id_ed25519"
 echo
 echo "Servidor UNITECH Remote instalado. Relay: $RELAY_HOST"
 if [[ -s "$DATA_DIR/id_ed25519.pub" ]]; then
