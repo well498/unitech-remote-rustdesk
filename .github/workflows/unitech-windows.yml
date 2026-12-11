@@ -19,6 +19,10 @@ on:
         description: "Executar os testes Rust (cargo test --lib) após a compilação"
         type: boolean
         default: true
+      reuse-run-id:
+        description: "Somente testes de homologação, reutilizando os executáveis desta execução anterior (ID)"
+        type: string
+        default: ""
   push:
     branches: [main]
     tags: ["v*"]
@@ -27,7 +31,7 @@ on:
       - "**.md"
 
 concurrency:
-  group: unitech-windows-${{ github.ref }}
+  group: unitech-windows-${{ github.ref }}-${{ inputs.reuse-run-id || 'build' }}
   cancel-in-progress: true
 
 permissions:
@@ -45,11 +49,13 @@ env:
 
 jobs:
   generate-bridge:
+    if: ${{ !inputs.reuse-run-id }}
     uses: ./.github/workflows/bridge.yml
     with:
       use-cache: false
 
   build-RustDeskTempTopMostWindow:
+    if: ${{ !inputs.reuse-run-id }}
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     with:
       upload-artifact: true
@@ -59,10 +65,12 @@ jobs:
       target_version: Windows10
 
   server:
+    if: ${{ !inputs.reuse-run-id }}
     uses: ./.github/workflows/unitech-server.yml
 
   checks-linux:
     name: Verificações (hbb_common, independência, licenças Rust)
+    if: ${{ !inputs.reuse-run-id }}
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout source code
@@ -305,8 +313,12 @@ jobs:
   e2e-windows:
     name: Testes de homologação (Windows)
     needs: [build-windows-x64]
+    if: ${{ !cancelled() && (needs.build-windows-x64.result == 'success' || inputs.reuse-run-id) }}
     runs-on: windows-2022
     timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -318,6 +330,8 @@ jobs:
         with:
           name: unitech-remote-windows-x64-dist
           path: ./dist
+          run-id: ${{ inputs.reuse-run-id || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1

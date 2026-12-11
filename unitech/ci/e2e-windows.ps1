@@ -55,7 +55,7 @@ function Shot([string]$Name) {
     $g.Dispose(); $bmp.Dispose(); $g2.Dispose(); $small.Dispose(); $ms.Dispose()
 }
 
-function Cli([string[]]$CliArgs) {
+function Invoke-AppCli([string[]]$CliArgs) {
     # Executável GUI: a saída só aparece com o stdout redirecionado para arquivo.
     $f = [System.IO.Path]::GetTempFileName()
     Start-Process -FilePath $Exe -ArgumentList $CliArgs -RedirectStandardOutput $f -Wait -WindowStyle Hidden | Out-Null
@@ -141,14 +141,16 @@ $meta = (Get-Item $Exe).VersionInfo
 Check 'T02b' 'Metadados do executável instalado' ($meta.ProductName -eq 'UNITECH Remote' -and $meta.CompanyName -eq 'UNITECH BRASIL') "produto='$($meta.ProductName)' empresa='$($meta.CompanyName)' descricao='$($meta.FileDescription)' versao=$($meta.ProductVersion)"
 
 # --- 3. Configuração do servidor, ID e senha permanente ---------------------------------------------
-$o1 = Cli @('--option', 'custom-rendezvous-server', '127.0.0.1')
-$o2 = Cli @('--option', 'key', $Key)
+$o1 = Invoke-AppCli @('--option', 'custom-rendezvous-server', '127.0.0.1')
+$o2 = Invoke-AppCli @('--option', 'key', $Key)
 $Pw = 'Hm' + [Guid]::NewGuid().ToString('N').Substring(0, 12) + '#9'
-$o3 = Cli @('--password', $Pw)
-$o0 = Cli @('--option', 'custom-rendezvous-server')
+$o3 = Invoke-AppCli @('--password', $Pw)
+Restart-Service -Name $AppName -Force
+Start-Sleep -Seconds 10
+$o0 = Invoke-AppCli @('--option', 'custom-rendezvous-server')
 Record 'C1' 'Configuração por linha de comando (servidor, chave, senha permanente)' ($(if ($o3 -match 'Done') { 'APROVADO' } else { 'REPROVADO' })) "senha: '$o3' servidor lido: '$o0'"
 Start-Sleep -Seconds 20
-$Id = Cli @('--get-id')
+$Id = Invoke-AppCli @('--get-id')
 Check 'T03' 'Geração automática do ID' ($Id -match '^\d{8,12}$') "id=$Id"
 python (Join-Path $RepoRoot 'unitech/tests/check_online.py') $LanIp $Id *> (Join-Path $Logs 'check_online.log')
 Check 'T03b' 'ID registrado e online no servidor UNITECH (HBBS)' ($LASTEXITCODE -eq 0) (Get-Content (Join-Path $Logs 'check_online.log') -Tail 1)
@@ -175,7 +177,7 @@ Start-Sleep -Seconds 5
 Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, '--password', $Pw, '--relay'
 Start-Sleep -Seconds 30
 Shot '05-sessao-remota-via-relay'
-$hbbrLog = Get-Content (Join-Path $Logs 'hbbr.log') -ErrorAction SilentlyContinue | Select-Object -Skip $hbbrBefore
+$hbbrLog = @(Get-Content (Join-Path $Logs 'hbbr.log') -ErrorAction SilentlyContinue | Select-Object -Skip $hbbrBefore) + @(Get-Content (Join-Path $Logs 'hbbr.err.log') -ErrorAction SilentlyContinue)
 $relayed = @($hbbrLog | Select-String -Pattern 'got paired').Count -gt 0
 Record 'T17' 'Conexão utilizando Relay (HBBR)' ($(if ($relayed) { 'APROVADO' } else { 'INCONCLUSIVO' })) ("log hbbr: " + (($hbbrLog | Select-Object -Last 3) -join ' | '))
 CloseUi
@@ -191,18 +193,18 @@ Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "$AppName.exe" -and $
 Start-Sleep -Seconds 5
 
 # --- 6. Janela de autorização (aceite manual) -------------------------------------------------------
-$o4 = Cli @('--option', 'approve-mode', 'click')
+$o4 = Invoke-AppCli @('--option', 'approve-mode', 'click')
 Start-Process -FilePath $Exe -ArgumentList '--connect', $Id
 Start-Sleep -Seconds 30
 Shot '07-janela-de-autorizacao'
 Record 'T06' 'Janela de autorização exibida (aceite manual)' 'INCONCLUSIVO' 'conferir captura 07; o clique em Aceitar/Recusar exige teste manual'
 CloseUi
 Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "$AppName.exe" -and $_.CommandLine -match '--cm' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-$o5 = Cli @('--option', 'approve-mode', 'password')
+$o5 = Invoke-AppCli @('--option', 'approve-mode', 'password')
 Start-Sleep -Seconds 5
 
 # --- 18. Chave de servidor incorreta ----------------------------------------------------------------
-$o6 = Cli @('--option', 'key', 'Q2hhdmVJbmNvcnJldGFQYXJhVGVzdGVVTklURUNIMDE=')
+$o6 = Invoke-AppCli @('--option', 'key', 'Q2hhdmVJbmNvcnJldGFQYXJhVGVzdGVVTklURUNIMDE=')
 Start-Sleep -Seconds 5
 Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, '--password', $Pw
 Start-Sleep -Seconds 25
@@ -210,13 +212,13 @@ Shot '08-chave-de-servidor-incorreta'
 $hbbsWarn = @(Get-Content (Join-Path $Logs 'hbbs.log') -ErrorAction SilentlyContinue | Select-String 'invalid key|LICENSE_MISMATCH|Authentication failed')
 Check 'T18' 'Recusa de chave de servidor incorreta' ($hbbsWarn.Count -gt 0) ("hbbs: " + (($hbbsWarn | Select-Object -Last 1) -join ''))
 CloseUi
-$o7 = Cli @('--option', 'key', $Key)
+$o7 = Invoke-AppCli @('--option', 'key', $Key)
 
 # --- 4. Persistência do ID após reinício do serviço -------------------------------------------------
 Restart-Service -Name $AppName -Force
 Start-Sleep -Seconds 20
-$Id2 = Cli @('--get-id')
-Check 'T04' 'Persistência do ID após reinício do serviço' ($Id2 -eq $Id) "antes=$Id depois=$Id2"
+$Id2 = Invoke-AppCli @('--get-id')
+Check 'T04' 'Persistência do ID após reinício do serviço' (($Id -match '^\d{8,12}$') -and ($Id2 -eq $Id)) "antes=$Id depois=$Id2"
 
 # --- Sobre (créditos e licença) ---------------------------------------------------------------------
 Start-Process -FilePath $Exe
