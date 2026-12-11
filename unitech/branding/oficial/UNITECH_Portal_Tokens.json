@@ -1,0 +1,66 @@
+{
+  "cores": {
+    "marinho": "#0B1F3A",
+    "ciano": "#1EA7E1",
+    "branco": "#FFFFFF",
+    "prata": "#B9C4D0",
+    "petroleo": "#0E5E6F",
+    "grafite": "#283440",
+    "cinza-claro": "#F1F5F9",
+    "verde-brasil": "#008C45",
+    "amarelo-brasil": "#FFCC00",
+    "sucesso": "#087843",
+    "alerta": "#8A5800",
+    "erro": "#B42335",
+    "informacao": "#075985"
+  },
+  "fontes": {
+    "titulos": "Sora",
+    "texto": "Inter"
+  },
+  "tipografia_px": {
+    "h1": [
+      40,
+      48
+    ],
+    "h2": [
+      32,
+      40
+    ],
+    "h3": [
+      24,
+      32
+    ],
+    "h4": [
+      20,
+      28
+    ],
+    "corpo": [
+      16,
+      24
+    ],
+    "secundario": [
+      14,
+      20
+    ],
+    "legenda": [
+      12,
+      16
+    ],
+    "botao": [
+      14,
+      20
+    ],
+    "kpi": [
+      36,
+      40
+    ]
+  },
+  "marca": {
+    "protecao_fracao_altura_simbolo": 0.25,
+    "horizontal_min_px": 120,
+    "vertical_min_px": 100,
+    "simbolo_min_px": 24,
+    "favicon_px": 16
+  }
+}

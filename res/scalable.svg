@@ -1,8 +1,3 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- UNITECH Remote - simbolo PROVISORIO (substituir pela arte oficial) -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect x="0" y="0" width="1024" height="1024" rx="210" ry="210" fill="#0B3C78"/>
-  <path d="M330 270 V560 A182 182 0 0 0 694 560 V270" fill="none" stroke="#FFFFFF"
-        stroke-width="150" stroke-linecap="round"/>
-  <circle cx="812" cy="230" r="78" fill="#19A7E0"/>
-</svg>
+<!-- Simbolo UNITECH BRASIL (marca oficial) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 615.0 615.0"><rect width="615.0" height="615.0" rx="123.0" fill="#0B1F3A"/><g transform="translate(164.5 102.5)"><path d="M 0,135 L 83,75 L 83,292 Q 83,319 184,338 L 184,80 L 130,43 L 186,0 L 286,76 L 286,290 Q 286,298 275,306 L 116,410 L 12,337 Q 0,329 0,310 Z" fill="#FFFFFF"/><path d="M 0,135 L 83,75 L 83,292 Q 83,319 184,338 L 184,358 L 116,410 L 12,337 Q 0,329 0,310 Z" fill="#A1DFF5"/><path d="M 184,80 L 130,43 L 186,0 L 286,76 L 286,290 Q 286,298 275,306 L 184,358 Z" fill="#FFFFFF"/></g></svg>

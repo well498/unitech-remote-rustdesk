@@ -18,10 +18,10 @@ que o próprio RustDesk oferece (`DEFAULT_SETTINGS`, `BUILTIN_SETTINGS`, etc.).
 | `src/lib.rs` | Declaração do módulo `unitech` | — |
 | `Cargo.toml`, `libs/portable/Cargo.toml`, `flutter/windows/runner/Runner.rc` | Metadados dos executáveis (produto, empresa, descrição, copyright com crédito ao RustDesk) | Identidade |
 | `flutter/lib/unitech.dart` (novo) | Constantes do produto (nome, versão, URL do código-fonte) | — |
-| `flutter/lib/common.dart` | Cores principais (paleta provisória) | Identidade |
+| `flutter/lib/common.dart` | Cores principais (paleta oficial UNITECH) | Identidade |
 | `flutter/lib/desktop/pages/connection_page.dart` | Botão "Transferir arquivos" ao lado de "Conectar"; menu "mais" (câmera, terminal, túnel TCP) oculto | Interface simples |
 | `flutter/lib/desktop/pages/desktop_setting_page.dart` | "Sobre": versão UNITECH, aviso de modificação, licença e link do código-fonte | AGPL §13 |
-| `res/*.ico`, `res/*.png`, `res/scalable.svg`, `flutter/assets/icon.*`, `flutter/assets/logo*.png`, `flutter/windows/runner/resources/app_icon.ico`, `res/msi/Package/Resources/*.bmp` | Marca provisória (gerada por `unitech/branding/gerar_marca_provisoria.py`) | Identidade |
+| `res/*.ico`, `res/*.png`, `res/scalable.svg`, `flutter/assets/icon.*`, `flutter/assets/logo*.png`, `flutter/windows/runner/resources/app_icon.ico`, `res/msi/Package/Resources/*.bmp` | Marca oficial UNITECH BRASIL (gerada por `unitech/branding/gerar_marca.py` a partir de `unitech/branding/oficial/`) | Identidade |
 | `server/src/common.rs` | Consulta diária a `api.rustdesk.com` desativada (reativável com `UNITECH_ALLOW_UPDATE_CHECK=Y`) | Independência |
 | `.github/workflows/*` | Workflows UNITECH; originais movidos para `.github/upstream-workflows/` | Build próprio |
 | Instalador MSI | Gerado com `--app-name UNITECH-Remote -m "UNITECH BRASIL"`; `License.rtf` substituído pelo aviso AGPL (`unitech/legal/License.rtf`) no lugar da política de privacidade do site rustdesk.com | Identidade e licença |

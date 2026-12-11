@@ -249,17 +249,17 @@ class MyTheme {
   MyTheme._();
 
   static const Color grayBg = Color(0xFFEFEFF2);
-  // UNITECH Remote: provisional palette (unitech/branding/README.md).
-  static const Color accent = Color(0xFF0B5CAD);
-  static const Color accent50 = Color(0x770B5CAD);
-  static const Color accent80 = Color(0xAA0B5CAD);
+  // UNITECH Remote: official palette (unitech/branding/oficial/UNITECH_Portal_Tokens.json).
+  static const Color accent = Color(0xFF075985);
+  static const Color accent50 = Color(0x77075985);
+  static const Color accent80 = Color(0xAA075985);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
-  static const Color idColor = Color(0xFF19A7E0);
+  static const Color idColor = Color(0xFF1EA7E1);
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
   static const Color cmIdColor = Color(0xFF21790B);
   static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF0B5CAD);
+  static const Color button = Color(0xFF075985);
   static const Color hoverBorder = Color(0xFF999999);
 
   // ListTile
