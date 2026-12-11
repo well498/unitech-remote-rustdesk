@@ -1,3 +1,8 @@
+> **UNITECH Remote** — este repositório é uma versão modificada do RustDesk mantida pela
+> UNITECH BRASIL (AGPL-3.0). Documentação do projeto: [unitech/README.md](unitech/README.md).
+> Modificações: [unitech/docs/MODIFICACOES.md](unitech/docs/MODIFICACOES.md). O texto abaixo é o
+> README original do RustDesk.
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •

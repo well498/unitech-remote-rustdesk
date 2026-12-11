@@ -1,5 +1,7 @@
 # UNITECH Remote
 
+**Versão atual: 0.1.0-alpha (homologação).** Executáveis não assinados digitalmente.
+
 Software de acesso remoto da **UNITECH BRASIL**, baseado no código-fonte oficial do
 [RustDesk](https://github.com/rustdesk/rustdesk) e do
 [rustdesk-server](https://github.com/rustdesk/rustdesk-server), com servidor próprio (HBBS + HBBR).
@@ -24,18 +26,35 @@ O primeiro commit do repositório (`ba94b0a`) contém esses fontes **sem nenhuma
 ## Estrutura
 
 ```
-/                         cliente RustDesk 1.5.4 (original)
+/                         cliente RustDesk 1.5.4 com as modificações UNITECH (ver docs/MODIFICACOES.md)
+├── src/unitech.rs        padrões UNITECH (servidor, idioma, interface simples, independência)
+├── flutter/lib/unitech.dart  constantes do produto na interface
 ├── libs/hbb_common/      biblioteca comum (submódulo incorporado como arquivos)
-├── server/               rustdesk-server 1.1.16 (original)
+├── server/               rustdesk-server 1.1.16 (sem consulta diária ao api.rustdesk.com)
 ├── unitech/
-│   ├── README.md         este arquivo
-│   ├── docs/             mapa de identidade visual, homologação, pendências
-│   ├── server/           kit de instalação do servidor no Mini PC Linux (systemd)
-│   └── tests/            teste de integração do servidor (registro de ID)
+│   ├── branding/         marca PROVISÓRIA e gerador (substituível)
+│   ├── ci/               testes Windows, verificação de independência, relatório de licenças
+│   ├── docs/             manuais, homologação, comunicações externas, modificações, pendências
+│   ├── legal/            NOTICE, texto de licença do instalador, leia-me da homologação
+│   ├── server/           kit do servidor Linux (install.sh, homologacao.sh, systemd)
+│   └── tests/            testes de protocolo do servidor
 └── .github/
-    ├── workflows/        unitech-windows.yml, unitech-server.yml (+ 2 reutilizáveis do upstream)
-    └── upstream-workflows/  workflows originais do RustDesk, desativados (apenas referência)
+    ├── workflows/        unitech-windows.yml (build, testes, release), unitech-server.yml
+    └── upstream-workflows/  workflows originais do RustDesk, desativados (referência)
 ```
+
+## Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [docs/MANUAL-INSTALACAO-SERVIDOR.md](docs/MANUAL-INSTALACAO-SERVIDOR.md) | Instalar o servidor (homologação rápida ou Mini PC) |
+| [docs/TESTE-DOIS-COMPUTADORES.md](docs/TESTE-DOIS-COMPUTADORES.md) | Roteiro de teste de conexão entre dois PCs |
+| [docs/HOMOLOGACAO.md](docs/HOMOLOGACAO.md) | Matriz de testes executados |
+| [docs/COMUNICACOES-EXTERNAS.md](docs/COMUNICACOES-EXTERNAS.md) | Auditoria de comunicações externas |
+| [docs/SERVIDOR-PADRAO.md](docs/SERVIDOR-PADRAO.md) | Gravar o servidor padrão no cliente |
+| [docs/MODIFICACOES.md](docs/MODIFICACOES.md) | Modificações em relação ao RustDesk (AGPL) |
+| [docs/PENDENCIAS.md](docs/PENDENCIAS.md) | Pendências |
+| [legal/NOTICE.md](legal/NOTICE.md) | Avisos legais e licenças |
 
 ## Compilação automatizada (GitHub Actions)
 
