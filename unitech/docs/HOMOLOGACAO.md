@@ -3,6 +3,73 @@
 Registro dos testes executados e do roteiro para os testes que exigem Windows real.
 Nenhum ambiente de produção é usado.
 
+## Etapa 2 — UNITECH Remote 0.1.0-alpha (marca oficial)
+
+Legenda: **AUTO ✅** executado e aprovado em teste automatizado real (Windows Server 2022 do
+GitHub Actions, MSI e EXE da versão, servidor HBBS/HBBR local com chave obrigatória);
+**PARCIAL** parte automatizada, conclusão depende de teste manual; **MANUAL** ainda não
+executado — depende de homologação em dois computadores (`TESTE-DOIS-COMPUTADORES.md`).
+Nenhum teste manual foi declarado aprovado.
+
+Execução de referência: [GitHub Actions #48875068534](https://github.com/well498/unitech-remote-rustdesk/actions/runs/48875068534) (commit `a2dfe96`).
+
+| # | Teste obrigatório | Situação | Evidência |
+|---|---|---|---|
+| 1 | Inicialização da versão portátil | AUTO ✅ | processo ativo, tela principal com status "Pronto" (captura 01) |
+| 2 | Instalação pelo MSI | AUTO ✅ | `msiexec /qn` código 0; metadados "UNITECH Remote / UNITECH BRASIL" |
+| 3 | Geração automática do ID | AUTO ✅ | ID numérico gerado pelo serviço |
+| 4 | Persistência do ID após reinicialização | PARCIAL | AUTO ✅ após reinício do **serviço**; reinício do **Windows** = MANUAL |
+| 5 | Conexão por ID e senha | AUTO ✅ | sessão aberta com senha permanente (captura 03, escudo verde) |
+| 6 | Aceitação manual de acesso | PARCIAL | janela "Aceitar/Cancelar" exibida (captura 07); clique = MANUAL |
+| 7 | Recusa manual de acesso | MANUAL | — |
+| 8 | Controle de teclado | MANUAL | — |
+| 9 | Controle de mouse | MANUAL | — |
+| 10 | Visualização da tela remota | AUTO ✅ | imagem da tela remota na sessão (captura 03) |
+| 11 | Transferência de arquivos | PARCIAL | janela de arquivos local/remoto aberta (captura 06); cópia de arquivo = MANUAL |
+| 12 | Encerramento da sessão | PARCIAL | sessão encerrada sem erro pelo roteiro; confirmação visual no outro lado = MANUAL |
+| 13 | Reconexão após interrupção | MANUAL | — |
+| 14 | Acesso não supervisionado previamente autorizado | PARCIAL | senha permanente aplicada e sessão aberta sem interação; tela de bloqueio = MANUAL |
+| 15 | Inicialização como serviço Windows | AUTO ✅ | serviço `UNITECH-Remote`, LocalSystem, início automático, em execução |
+| 16 | Conexão P2P | AUTO ✅ | sessão direta sem relay (mesma máquina); entre redes diferentes = MANUAL |
+| 17 | Conexão utilizando Relay | MANUAL | não comprovado em máquina única (ver `PENDENCIAS.md` B2); HBBR aceita a chave correta e recusa a incorreta (teste de protocolo 8/8) |
+| 18 | Recusa de chave de servidor incorreta | AUTO ✅ | HBBS: "invalid key"; cliente: "Chaves incompatíveis" (captura 08) |
+| 19 | Desinstalação | AUTO ✅ | `msiexec /x` código 0; serviço e pasta removidos |
+| 20 | Instalação e reinstalação do servidor | PARCIAL | `install.sh` (systemctl simulado), reinstalação e `uninstall.sh` aprovados no Linux; systemd real no Mini PC = MANUAL |
+
+Outros resultados automatizados da mesma versão:
+
+| Verificação | Resultado |
+|---|---|
+| Compilação Windows x64 (Flutter + Rust) e testes Rust do cliente (`cargo test --lib`) | ✅ 282/282 |
+| `hbb_common` com DNS disponível (inclui os 2 testes da etapa 1) | ✅ 110/110 |
+| Servidor Linux x86-64 e ARM64 (estático) + `cargo test` | ✅ |
+| Teste de protocolo do servidor (Windows e Linux) | ✅ 8/8 |
+| Verificação estática de independência (`unitech/ci/check_independence.py`) | ✅ |
+| Auditoria de rede do cliente (DNS por processo + TCP) | ✅ sem destinos fora do servidor de homologação; único DNS: `servidor-nao-configurado.invalid` (marcador do cliente sem servidor padrão, nenhuma consulta a RustDesk ou terceiros) |
+| Interface em português, marca oficial, botão "Transferir arquivos", status do servidor | ✅ capturas 01, 02 e 09 |
+
+Capturas reais (Windows), versão reduzida: [`capturas/`](capturas/) neste repositório; originais em
+resolução total em `UNITECH-Remote-Testes-Windows.zip` na página da versão.
+
+| Captura | Conteúdo |
+|---|---|
+| [01](capturas/01-portatil-tela-principal.jpg) | Versão portátil: ID, senha de uso único, "Conectar", "Transferir arquivos", status "Pronto" |
+| [02](capturas/02-instalado-tela-principal.jpg) | Versão instalada (serviço), marca oficial |
+| [03](capturas/03-sessao-remota-conexao-direta.jpg) | Sessão remota aberta (tela remota, barra de sessão, escudo de criptografia) |
+| [04](capturas/04-janela-conexao-controlado.jpg) | Lado controlado durante a sessão |
+| [05](capturas/05-sessao-remota-via-relay.jpg) | Relay forçado em máquina única: sessão encerrada (limitação documentada) |
+| [06](capturas/06-transferencia-de-arquivos.jpg) | Transferência de arquivos: computador local e remoto |
+| [07](capturas/07-janela-de-autorizacao.jpg) | Janela de autorização (Aceitar/Cancelar) |
+| [08](capturas/08-chave-de-servidor-incorreta.jpg) | Chave de servidor incorreta: "Chaves incompatíveis" |
+| [09](capturas/09-tela-principal-final.jpg) | Tela principal após reinício do serviço (mesmo ID) |
+
+Hashes SHA-256 dos executáveis testados (build #48875068534):
+
+```
+16c21030393f875a1eaa257e9b4fbceb2a3836e40d61e915dbf16fa7f6c966e8  UNITECH-Remote-Portable-x64.exe
+9880f9eca3eba34c2544183cfde9fed9b12c3c124e5b1ecf3946ed025937f68c  UNITECH-Remote-Setup-x64.msi
+```
+
 ## Etapa 1 — código original (sem modificações)
 
 ### Servidor rustdesk-server 1.1.16 — executado em 10/12/2026 (Linux x86_64, ambiente isolado)
