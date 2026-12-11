@@ -73,14 +73,20 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
         with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - name: Install Rust stable (cargo-license)
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
           toolchain: stable
 
       - name: hbb_common tests (com DNS disponível)
         run: |
           cp -r libs/hbb_common /tmp/hbb_common
+          cp Cargo.lock /tmp/hbb_common/Cargo.lock  # mesmas versões travadas do cliente
           cd /tmp/hbb_common
           printf '\n[workspace]\n' >> Cargo.toml
-          cargo test --release 2>&1 | tee /tmp/hbb_common-tests.txt
+          cargo +${{ env.RUST_VERSION }} test --release -- --test-threads=1 2>&1 | tee /tmp/hbb_common-tests.txt
           grep -q 'test result: ok' /tmp/hbb_common-tests.txt
 
       - name: Independência (sem servidor/chave públicos do RustDesk como padrão)

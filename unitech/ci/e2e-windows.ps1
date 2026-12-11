@@ -56,9 +56,13 @@ function Shot([string]$Name) {
 }
 
 function Cli([string[]]$CliArgs) {
-    $quoted = ($CliArgs | ForEach-Object { '"' + $_ + '"' }) -join ' '
-    $o = cmd /c "`"$Exe`" $quoted | more"
-    return (($o | Out-String).Trim())
+    # Executável GUI: a saída só aparece com o stdout redirecionado para arquivo.
+    $f = [System.IO.Path]::GetTempFileName()
+    Start-Process -FilePath $Exe -ArgumentList $CliArgs -RedirectStandardOutput $f -Wait -WindowStyle Hidden | Out-Null
+    $o = Get-Content $f -Raw -ErrorAction SilentlyContinue
+    Remove-Item $f -ErrorAction SilentlyContinue
+    if ($null -eq $o) { return '' }
+    return $o.Trim()
 }
 
 function UiProcesses {
@@ -124,7 +128,7 @@ $alive = @(UiProcesses).Count -gt 0
 Shot '01-portatil-tela-principal'
 Check 'T01' 'Inicialização da versão portátil' $alive ("processos: " + ((UiProcesses | ForEach-Object { $_.Name }) -join ','))
 CloseUi
-Get-Process -Name $AppName, 'rustdesk' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name $AppName, 'rustdesk', 'UNITECH-Remote-Portable-x64' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 # --- 2. Instalação MSI e serviço -------------------------------------------------------------------
 $inst = Start-Process msiexec.exe -ArgumentList '/i', "`"$Msi`"", '/qn', '/norestart', '/l*v', "`"$(Join-Path $Logs 'msi-install.log')`"" -Wait -PassThru
@@ -141,7 +145,8 @@ $o1 = Cli @('--option', 'custom-rendezvous-server', '127.0.0.1')
 $o2 = Cli @('--option', 'key', $Key)
 $Pw = 'Hm' + [Guid]::NewGuid().ToString('N').Substring(0, 12) + '#9'
 $o3 = Cli @('--password', $Pw)
-Record 'C1' 'Configuração por linha de comando (servidor, chave, senha permanente)' ($(if ($o3 -match 'Done') { 'APROVADO' } else { 'REPROVADO' })) "senha: '$o3'"
+$o0 = Cli @('--option', 'custom-rendezvous-server')
+Record 'C1' 'Configuração por linha de comando (servidor, chave, senha permanente)' ($(if ($o3 -match 'Done') { 'APROVADO' } else { 'REPROVADO' })) "senha: '$o3' servidor lido: '$o0'"
 Start-Sleep -Seconds 20
 $Id = Cli @('--get-id')
 Check 'T03' 'Geração automática do ID' ($Id -match '^\d{8,12}$') "id=$Id"
@@ -193,7 +198,7 @@ Shot '07-janela-de-autorizacao'
 Record 'T06' 'Janela de autorização exibida (aceite manual)' 'INCONCLUSIVO' 'conferir captura 07; o clique em Aceitar/Recusar exige teste manual'
 CloseUi
 Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "$AppName.exe" -and $_.CommandLine -match '--cm' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-$o5 = Cli @('--option', 'approve-mode', '')
+$o5 = Cli @('--option', 'approve-mode', 'password')
 Start-Sleep -Seconds 5
 
 # --- 18. Chave de servidor incorreta ----------------------------------------------------------------

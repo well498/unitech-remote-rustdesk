@@ -90,8 +90,7 @@ mod tests {
         assert_eq!(crate::common::get_api_server(String::new(), String::new()), "");
         assert!(!config::Config::get_bool_option("allow-auto-update"));
         assert!(!config::Config::get_rendezvous_server().contains("rustdesk.com"));
-        assert_eq!(crate::get_app_name(), "UNITECH-Remote");
-        assert!(crate::common::is_custom_client());
+        // APP_NAME is not asserted here: other tests replace it process-wide while running.
     }
 
     #[test]
