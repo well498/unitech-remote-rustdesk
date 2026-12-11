@@ -1,6 +1,7 @@
 [Unit]
 Description=UNITECH Remote - Servidor de Relay (hbbr)
-After=network-online.target
+# O HBBS gera a chave na primeira execução; o HBBR precisa ler a MESMA chave.
+After=network-online.target unitech-hbbs.service
 Wants=network-online.target
 
 [Service]
@@ -8,6 +9,7 @@ Type=simple
 User=unitech-remote
 Group=unitech-remote
 WorkingDirectory=/var/lib/unitech-remote-server
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do [ -s /var/lib/unitech-remote-server/id_ed25519 ] && exit 0; sleep 1; done; echo "id_ed25519 ausente" >&2; exit 1'
 ExecStart=/opt/unitech-remote-server/hbbr -k _
 Restart=always
 RestartSec=10

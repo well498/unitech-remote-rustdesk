@@ -28,10 +28,12 @@ printf 'RELAY_HOST=%s\n' "$RELAY_HOST" > "$CONF_DIR/server.env"
 install -m 0644 "$HERE/systemd/unitech-hbbs.service" "$HERE/systemd/unitech-hbbr.service" /etc/systemd/system/
 
 systemctl daemon-reload
-systemctl enable --now unitech-hbbr.service unitech-hbbs.service
-
-for _ in $(seq 1 20); do [[ -s "$DATA_DIR/id_ed25519.pub" ]] && break; sleep 0.5; done
+# Ordem obrigatória: o HBBS cria a chave; só então o HBBR inicia e lê a mesma chave.
+systemctl enable --now unitech-hbbs.service
+for _ in $(seq 1 40); do [[ -s "$DATA_DIR/id_ed25519.pub" ]] && break; sleep 0.5; done
 [[ -f "$DATA_DIR/id_ed25519" ]] && chmod 0600 "$DATA_DIR/id_ed25519"
+systemctl enable unitech-hbbr.service
+systemctl restart unitech-hbbr.service
 echo
 echo "Servidor UNITECH Remote instalado. Relay: $RELAY_HOST"
 if [[ -s "$DATA_DIR/id_ed25519.pub" ]]; then

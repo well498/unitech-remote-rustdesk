@@ -12,14 +12,16 @@ DATA="$HERE/dados-homologacao"
 for b in hbbs hbbr; do [[ -x "$HERE/$b" ]] || { echo "Binário ausente: $HERE/$b" >&2; exit 1; }; done
 mkdir -p "$DATA" && chmod 700 "$DATA" && cd "$DATA"
 
-"$HERE/hbbr" -k _ > hbbr.log 2>&1 &
-HBBR=$!
+# Ordem obrigatória: o HBBS cria a chave; só então o HBBR inicia e lê a mesma chave.
 "$HERE/hbbs" -r "$RELAY_HOST:21117" -k _ > hbbs.log 2>&1 &
 HBBS=$!
+HBBR=
 trap 'kill $HBBS $HBBR 2>/dev/null; echo; echo "Servidor de homologação encerrado."' EXIT
 trap 'exit 130' INT TERM
-
-for _ in $(seq 1 20); do [[ -s id_ed25519.pub ]] && break; sleep 0.5; done
+for _ in $(seq 1 40); do [[ -s id_ed25519.pub ]] && break; sleep 0.5; done
+"$HERE/hbbr" -k _ > hbbr.log 2>&1 &
+HBBR=$!
+sleep 1
 chmod 600 id_ed25519 2>/dev/null || true
 cat <<INFO
 

@@ -1,6 +1,6 @@
 [Unit]
 Description=UNITECH Remote - Servidor de ID/Rendezvous (hbbs)
-After=network-online.target unitech-hbbr.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]

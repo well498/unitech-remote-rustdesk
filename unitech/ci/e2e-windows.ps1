@@ -98,17 +98,20 @@ $Sampler = Start-Job -ArgumentList $Logs, $AppName -ScriptBlock {
 # --- Servidor de homologação local (HBBS + HBBR, chave obrigatória) -------------------------------
 $SrvWork = Join-Path $Out 'servidor'
 New-Item -ItemType Directory -Force -Path $SrvWork | Out-Null
-$hbbr = Start-Process -FilePath (Join-Path $ServerDir 'hbbr.exe') -ArgumentList '-k', '_' -WorkingDirectory $SrvWork `
-    -RedirectStandardOutput (Join-Path $Logs 'hbbr.log') -RedirectStandardError (Join-Path $Logs 'hbbr.err.log') -PassThru -WindowStyle Hidden
+# Ordem obrigatória: o HBBS cria a chave; só então o HBBR inicia e lê a mesma chave.
 $hbbs = Start-Process -FilePath (Join-Path $ServerDir 'hbbs.exe') -ArgumentList '-r', '127.0.0.1:21117', '-k', '_' -WorkingDirectory $SrvWork `
     -RedirectStandardOutput (Join-Path $Logs 'hbbs.log') -RedirectStandardError (Join-Path $Logs 'hbbs.err.log') -PassThru -WindowStyle Hidden
 $pub = Join-Path $SrvWork 'id_ed25519.pub'
 for ($i = 0; $i -lt 30 -and -not (Test-Path $pub); $i++) { Start-Sleep -Seconds 1 }
+Start-Sleep -Seconds 1
+$hbbr = Start-Process -FilePath (Join-Path $ServerDir 'hbbr.exe') -ArgumentList '-k', '_' -WorkingDirectory $SrvWork `
+    -RedirectStandardOutput (Join-Path $Logs 'hbbr.log') -RedirectStandardError (Join-Path $Logs 'hbbr.err.log') -PassThru -WindowStyle Hidden
+Start-Sleep -Seconds 2
 $Key = (Get-Content $pub -Raw).Trim()
 Check 'S1' 'Servidor HBBS/HBBR iniciado e chave gerada' ([bool]$Key) "chave=$Key"
 $LanIp = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1).IPAddress
 python (Join-Path $RepoRoot 'unitech/tests/server_smoke_test.py') $LanIp $Key *> (Join-Path $Logs 'server_smoke_test.log')
-Check 'S2' 'Teste de protocolo do servidor (7 verificações, inclui chave incorreta)' ($LASTEXITCODE -eq 0) (Get-Content (Join-Path $Logs 'server_smoke_test.log') -Tail 1)
+Check 'S2' 'Teste de protocolo do servidor (8 verificações, inclui chave incorreta e relay)' ($LASTEXITCODE -eq 0) (Get-Content (Join-Path $Logs 'server_smoke_test.log') -Tail 1)
 
 # --- 1. Versão portátil ----------------------------------------------------------------------------
 $cfgDir = Join-Path $env:APPDATA "$AppName\config"

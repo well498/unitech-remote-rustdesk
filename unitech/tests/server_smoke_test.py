@@ -4,7 +4,7 @@
 Fala o protocolo real de rendezvous do RustDesk (protobuf de server/libs/hbb_common/protos)
 e verifica: registro de ID, envio de chave do dispositivo, consulta de presença, rejeição de
 chave incorreta, encaminhamento do pedido de conexão ao dispositivo, ID inexistente e
-rejeição de chave incorreta no relay.
+rejeição de chave incorreta no relay e aceitação da chave correta no relay.
 
 Uso: python3 server_smoke_test.py <host> <chave_publica_do_servidor>
 Requisitos: pip install protobuf grpcio-tools
@@ -154,6 +154,23 @@ def main():
         except (ConnectionResetError, socket.timeout):
             closed = isinstance(sys.exc_info()[1], ConnectionResetError)
         check("7. Relay recusa chave incorreta", closed)
+
+    # Relay (21117) com a chave correta: a conexão deve ficar aberta aguardando o par.
+    # Detecta HBBR e HBBS usando chaves diferentes (o que derruba toda sessão via relay).
+    with socket.create_connection((host, 21117), timeout=5) as t:
+        msg = pb.RendezvousMessage()
+        msg.request_relay.uuid = str(uuid.uuid4())
+        msg.request_relay.licence_key = key
+        t.sendall(frame(msg.SerializeToString()))
+        t.settimeout(2)
+        kept_open = False
+        try:
+            kept_open = t.recv(1) != b""
+        except socket.timeout:
+            kept_open = True
+        except ConnectionResetError:
+            kept_open = False
+        check("8. Relay aceita a chave correta do servidor", kept_open)
 
     udp.close()
     failed = [n for n, ok, _ in results if not ok]
