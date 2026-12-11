@@ -1,0 +1,65 @@
+# UNITECH Remote - build do servidor próprio (hbbs + hbbr + rustdesk-utils) para Linux.
+# Fonte: server/ (rustdesk-server 1.1.16). Gera binários estáticos (musl) para o Mini PC.
+name: UNITECH Remote - Servidor Linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "server/**"
+      - "unitech/server/**"
+      - ".github/workflows/unitech-server.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64-unknown-linux-musl, aarch64-unknown-linux-musl]
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+
+      - name: Install cross
+        run: cargo install cross --git https://github.com/cross-rs/cross --locked
+
+      - name: Test (x86_64 only)
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        working-directory: server
+        run: cargo test --release --locked
+
+      - name: Build
+        working-directory: server
+        run: cross build --release --locked --target ${{ matrix.target }}
+
+      - name: Package
+        run: |
+          out=unitech-remote-server-${{ matrix.target }}
+          mkdir -p $out
+          cp server/target/${{ matrix.target }}/release/{hbbs,hbbr,rustdesk-utils} $out/
+          cp -r unitech/server/* $out/
+          cp server/LICENSE $out/LICENSE
+          (cd $out && sha256sum hbbs hbbr rustdesk-utils > SHA256SUMS.txt)
+          tar czf $out.tar.gz $out
+
+      - name: Upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: unitech-remote-server-${{ matrix.target }}
+          path: unitech-remote-server-${{ matrix.target }}.tar.gz
+          if-no-files-found: error

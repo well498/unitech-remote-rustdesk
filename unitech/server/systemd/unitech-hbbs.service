@@ -1,0 +1,23 @@
+[Unit]
+Description=UNITECH Remote - Servidor de ID/Rendezvous (hbbs)
+After=network-online.target unitech-hbbr.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=unitech-remote
+Group=unitech-remote
+EnvironmentFile=/etc/unitech-remote-server/server.env
+WorkingDirectory=/var/lib/unitech-remote-server
+ExecStart=/opt/unitech-remote-server/hbbs -r ${RELAY_HOST}:21117 -k _
+Restart=always
+RestartSec=10
+LimitNOFILE=1000000
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/unitech-remote-server
+
+[Install]
+WantedBy=multi-user.target

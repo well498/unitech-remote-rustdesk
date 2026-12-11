@@ -1,0 +1,22 @@
+[Unit]
+Description=UNITECH Remote - Servidor de Relay (hbbr)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=unitech-remote
+Group=unitech-remote
+WorkingDirectory=/var/lib/unitech-remote-server
+ExecStart=/opt/unitech-remote-server/hbbr -k _
+Restart=always
+RestartSec=10
+LimitNOFILE=1000000
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/unitech-remote-server
+
+[Install]
+WantedBy=multi-user.target
