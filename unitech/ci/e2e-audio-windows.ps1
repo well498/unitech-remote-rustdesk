@@ -238,11 +238,16 @@ $okBtn = Find-UiaButton '^OK$'; if ($okBtn) { Write-Host ("Fechar aviso: " + (Cl
 $closed1 = Close-VoiceCall 'negado'
 Start-Sleep 6
 
-# Fase 2: privacidade PERMITIDA; nova chamada na mesma sessão (encerrar e reiniciar).
+# Fase 2: privacidade PERMITIDA. O Windows mantém a negação enquanto o processo do técnico
+# existir, então o técnico fecha e reabre o UNITECH Remote (reconexão) e inicia nova chamada.
 Set-MicPrivacy 'Allow'
+Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "$AppName.exe" -and $_.CommandLine -notmatch '--service|--server|--tray' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep 5
+Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, '--password', $Pw
+Start-Sleep 30
 $t2 = [datetime]::UtcNow
 $ok2 = Open-VoiceCall 'permitido'
-Record 'A5' 'Encerrar e reiniciar a chamada de voz na mesma sessão' ($(if ($closed1 -and $ok2) { 'APROVADO' } else { 'REPROVADO' })) "encerrada=$closed1 reiniciada=$ok2"
+Record 'A5' 'Encerrar a chamada, reconectar a sessão e iniciar nova chamada' ($(if ($closed1 -and $ok2) { 'APROVADO' } else { 'REPROVADO' })) "encerrada=$closed1 nova=$ok2"
 Start-Sleep 30
 Shot 'a03-chamada-em-andamento'
 $during = Collect-AppLogs 'durante-chamada'
