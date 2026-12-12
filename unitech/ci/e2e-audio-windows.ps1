@@ -61,14 +61,14 @@ function Find-UiaButton([string]$Pattern) {
 Add-Type -Namespace W -Name M -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
-[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
 '@
-[void][W.M]::SetProcessDPIAware()
 function Click-Element($e) {
     try {
         $p = $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern); $p.Invoke(); return 'invoke'
     } catch {
-        try { $e.SetFocus() } catch {}
+        try { $h = $e.Current.NativeWindowHandle; $w = [System.Windows.Automation.TreeWalker]::ControlViewWalker; $p2 = $e; while ($p2 -and $p2.Current.NativeWindowHandle -eq 0) { $p2 = $w.GetParent($p2) }; if ($p2) { [void][W.M]::SetForegroundWindow([IntPtr]$p2.Current.NativeWindowHandle) } } catch {}
+        Start-Sleep -Milliseconds 300
         $r = $e.Current.BoundingRectangle
         $x = [int]($r.X + $r.Width / 2); $y = [int]($r.Y + $r.Height / 2)
         [void][W.M]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 300
