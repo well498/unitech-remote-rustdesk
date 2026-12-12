@@ -78,11 +78,31 @@ function Collect-AppLogs([string]$Tag) {
 
 # --- 1. Áudio do Windows + cabo virtual ---------------------------------------------------------
 foreach ($s in 'AudioEndpointBuilder', 'Audiosrv') { Set-Service $s -StartupType Automatic -ErrorAction SilentlyContinue; Start-Service $s -ErrorAction SilentlyContinue }
-choco install vb-cable -y --no-progress *> (Join-Path $Logs 'vb-cable-install.log')
-Start-Sleep -Seconds 10
+# VB-CABLE (gratuito), pacote oficial com SHA-256 conferido. O certificado do fabricante é
+# confiado antes para o Windows não abrir a pergunta de instalação de driver.
+$vbZip = Join-Path $Out 'vbcable.zip'; $vbDir = Join-Path $Out 'vbcable'
+Invoke-WebRequest -Uri 'https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack43.zip' -OutFile $vbZip
+$vbHash = (Get-FileHash $vbZip -Algorithm SHA256).Hash
+Write-Host "VBCABLE zip SHA-256: $vbHash"
+if ($vbHash -ne '66FD0A4D9F4896FF41632B7E3D53892C085C4561F53E8AE8D0F0BC10EEDD1CDD') { Write-Host 'VBCABLE: hash diferente do esperado' }
+Expand-Archive $vbZip -DestinationPath $vbDir -Force
+Get-ChildItem $vbDir -Filter *.cat | ForEach-Object {
+    $cert = (Get-AuthenticodeSignature $_.FullName).SignerCertificate
+    if ($cert) {
+        $store = New-Object System.Security.Cryptography.X509Certificates.X509Store 'TrustedPublisher', 'LocalMachine'
+        $store.Open('ReadWrite'); $store.Add($cert); $store.Close()
+        Write-Host "Certificado confiado: $($cert.Subject)"
+    }
+}
+$setup = Start-Process (Join-Path $vbDir 'VBCABLE_Setup_x64.exe') -ArgumentList '-i', '-h' -PassThru
+if (-not $setup.WaitForExit(120000)) { Write-Host 'VBCABLE setup: tempo esgotado'; Stop-Process -Id $setup.Id -Force -ErrorAction SilentlyContinue } else { Write-Host "VBCABLE setup: código $($setup.ExitCode)" }
 Restart-Service Audiosrv -Force -ErrorAction SilentlyContinue
-Start-Sleep -Seconds 5
-$endpoints = @(Get-PnpDevice -Class AudioEndpoint -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'OK' } | ForEach-Object { $_.FriendlyName })
+$endpoints = @()
+for ($i = 0; $i -lt 30; $i++) {
+    $endpoints = @(Get-PnpDevice -Class AudioEndpoint -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'OK' } | ForEach-Object { $_.FriendlyName })
+    if ($endpoints.Count -ge 2) { break }; Start-Sleep 2
+}
+Get-PnpDevice -Class AudioEndpoint, MEDIA -ErrorAction SilentlyContinue | ForEach-Object { Write-Host ("dispositivo: {0} | {1} | {2}" -f $_.Class, $_.FriendlyName, $_.Status) }
 Record 'A0' 'Dispositivos de áudio disponíveis (virtual)' ($(if (@($endpoints | Where-Object { $_ -match 'CABLE' }).Count -ge 2) { 'APROVADO' } else { 'REPROVADO' })) ($endpoints -join ' | ')
 
 # Tom de teste 1 kHz, 16 bits, 48 kHz, 20 s, tocado em laço na saída padrão (CABLE Input).
@@ -130,6 +150,10 @@ $remote = Find-UiaButton "^$Id|$Id@"
 [System.Windows.Forms.SendKeys]::SendWait('^m')
 Start-Sleep 8
 Shot 'a02-pedido-de-chamada'
+Write-Host '--- Elementos de interface com nome (UIA) ---'
+$root = [System.Windows.Automation.AutomationElement]::RootElement
+$root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+    ForEach-Object { try { $_.Current.Name } catch {} } | Where-Object { $_ } | Select-Object -Unique -First 80 | ForEach-Object { Write-Host "  uia: $_" }
 $accept = $null
 for ($i = 0; $i -lt 10 -and -not $accept; $i++) { $accept = Find-UiaButton '^(Aceitar|Accept)$'; if (-not $accept) { Start-Sleep 2 } }
 $how = if ($accept) { Click-Element $accept } else { 'nao-encontrado' }

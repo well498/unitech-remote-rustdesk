@@ -4229,6 +4229,7 @@ impl Connection<'_> {
                         if let Some(sender) = &self.audio_sender {
                             allow_err!(sender.send(MediaData::AudioFrame(Box::new(frame))));
                         } else {
+                            crate::unitech_audio_diag::on_dropped_not_ready();
                             log::warn!(
                                 "Processing audio frame without the voice call audio sender."
                             );

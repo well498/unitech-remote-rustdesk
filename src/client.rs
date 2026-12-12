@@ -2511,6 +2511,7 @@ impl AudioHandler {
                 .ready
                 .load(std::sync::atomic::Ordering::Acquire)
         {
+            crate::unitech_audio_diag::on_dropped_not_ready();
             return;
         }
         #[cfg(target_os = "linux")]
@@ -2528,6 +2529,7 @@ impl AudioHandler {
             };
             let channels = self.channels;
             let n = decoded_frames * channels as usize;
+            crate::unitech_audio_diag::on_decoded(n);
             #[cfg(not(target_os = "linux"))]
             {
                 let config = DecodedAudioConfig {
@@ -4159,6 +4161,7 @@ pub fn start_audio_thread() -> MediaSender {
             if let Ok(data) = received {
                 match data {
                     MediaData::AudioFrame(af) => {
+                        crate::unitech_audio_diag::on_received();
                         audio_handler.handle_frame(*af);
                     }
                     MediaData::AudioFormat(f) => {

@@ -637,6 +637,7 @@ impl<T: InvokeUiSession> Remote<T> {
                                 let mut msg = Message::new();
                                 msg.set_audio_frame(frame.clone());
                                 tx_audio.send(Data::Message(msg)).ok();
+                                crate::unitech_audio_diag::on_voice_tx();
                             }
                             Some(message::Union::Misc(misc)) => {
                                 let mut msg = Message::new();

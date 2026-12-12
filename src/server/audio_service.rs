@@ -340,6 +340,7 @@ mod cpal_impl {
         }
 
         fn process(&mut self, data: &[f32]) -> ResultType<()> {
+            crate::unitech_audio_diag::on_capture(data);
             let config = self.config;
             let sender = &mut self.sender;
             let rechannel_buffer = &mut self.rechannel_buffer;
@@ -659,6 +660,7 @@ impl AudioEncoder {
 }
 
 fn send_f32(data: &[f32], encoder: &mut AudioEncoder, sp: &GenericService) {
+    crate::unitech_audio_diag::tick();
     if !encoder.should_encode(data) {
         return;
     }
@@ -702,7 +704,11 @@ fn send_f32(data: &[f32], encoder: &mut AudioEncoder, sp: &GenericService) {
                 ..Default::default()
             });
             sp.send(msg_out);
+            crate::unitech_audio_diag::on_encoded();
         }
-        Err(error) => log::warn!("Failed to encode audio frame: {error:?}"),
+        Err(error) => {
+            crate::unitech_audio_diag::on_error();
+            log::warn!("Failed to encode audio frame: {error:?}")
+        }
     }
 }

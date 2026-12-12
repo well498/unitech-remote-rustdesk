@@ -140,6 +140,10 @@ impl AudioPlaybackWriter {
         let requested_samples = output.len().min(self.buffered_input.len());
         let channel_count = self.recovery.channels;
         let available_samples = self.read_buffer(requested_samples);
+        crate::unitech_audio_diag::on_output(
+            available_samples,
+            output.len().saturating_sub(available_samples),
+        );
         let available_frames = available_samples / channel_count;
         for (frame_index, output_frame) in output.chunks_mut(channel_count).enumerate() {
             let input = if frame_index < available_frames {
