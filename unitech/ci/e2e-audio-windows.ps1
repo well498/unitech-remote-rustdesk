@@ -134,8 +134,14 @@ $hbbr = Start-Process (Join-Path $ServerDir 'hbbr.exe') -ArgumentList '-k', '_' 
 $Key = (Get-Content (Join-Path $SrvWork 'id_ed25519.pub') -Raw).Trim()
 $inst = Start-Process msiexec.exe -ArgumentList '/i', "`"$Msi`"", '/qn', '/norestart' -Wait -PassThru
 Start-Sleep 15
-Invoke-AppCli @('--option', 'custom-rendezvous-server', '127.0.0.1') | Out-Null
-Invoke-AppCli @('--option', 'key', $Key) | Out-Null
+# Política de administrador (HKLM, somente administradores gravam): único meio de trocar o servidor.
+function Set-UnitechPolicy([string]$Server, [string]$PolicyKey) {
+    $pk = 'HKLM:\SOFTWARE\Policies\UNITECH BRASIL\UNITECH Remote'
+    New-Item -Path $pk -Force | Out-Null
+    Set-ItemProperty -Path $pk -Name IdServer -Value $Server
+    Set-ItemProperty -Path $pk -Name Key -Value $PolicyKey
+}
+Set-UnitechPolicy '127.0.0.1' $Key
 $Pw = 'Hm' + [Guid]::NewGuid().ToString('N').Substring(0, 12) + '#9'
 Invoke-AppCli @('--password', $Pw) | Out-Null
 Restart-Service -Name $AppName -Force; Start-Sleep 20

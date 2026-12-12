@@ -6,18 +6,21 @@
 //! - `UNITECH_RELAY_SERVER` default relay server (usually unnecessary: hbbs announces its relay)
 //! - `UNITECH_RS_PUB_KEY`   public key of the server (`id_ed25519.pub`)
 //!
-//! Every server value is only a *default*: it can still be changed in Settings > Network,
-//! by `--config`, or by the executable name (`...-host=SERVER,key=KEY.exe`).
+//! The server values are locked (RustDesk's `OVERWRITE_SETTINGS`): Settings > Network is hidden,
+//! and user configuration, `--option`, `--config` and the executable name cannot redirect the
+//! client. An administrator can point a computer to another UNITECH server through the machine
+//! policy `HKLM\SOFTWARE\Policies\UNITECH BRASIL\UNITECH Remote` (`IdServer`, `Key`, optional
+//! `RelayServer`), which only administrators can write. See unitech/docs/SERVIDOR-PADRAO.md.
 use hbb_common::config;
 use std::collections::HashMap;
 
-pub const UNITECH_VERSION: &str = "0.1.1-alpha";
+pub const UNITECH_VERSION: &str = "0.1.2-alpha";
 pub const UNITECH_SOURCE_URL: &str = "https://github.com/well498/unitech-remote-rustdesk";
 
 pub fn apply_builtin_config() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        fill(&config::DEFAULT_SETTINGS, &default_settings());
+        fill(&config::OVERWRITE_SETTINGS, &server_settings());
         fill(&config::OVERWRITE_SETTINGS, &overwrite_settings());
         fill(&config::DEFAULT_LOCAL_SETTINGS, &default_local_settings());
         fill(&config::BUILTIN_SETTINGS, &builtin_settings());
@@ -32,18 +35,105 @@ fn fill(map: &std::sync::RwLock<HashMap<String, String>>, values: &[(&str, Strin
     }
 }
 
-fn default_settings() -> Vec<(&'static str, String)> {
-    let mut v = Vec::new();
-    if let Some(s) = option_env!("UNITECH_ID_SERVER").filter(|s| !s.is_empty()) {
-        v.push(("custom-rendezvous-server", s.to_owned()));
+struct ServerConfig {
+    id_server: String,
+    relay_server: String,
+    key: String,
+}
+
+fn builtin_server() -> Option<ServerConfig> {
+    let id_server = option_env!("UNITECH_ID_SERVER")
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
+    if id_server.is_empty() {
+        return None;
     }
-    if let Some(s) = option_env!("UNITECH_RELAY_SERVER").filter(|s| !s.is_empty()) {
-        v.push(("relay-server", s.to_owned()));
+    Some(ServerConfig {
+        id_server,
+        relay_server: option_env!("UNITECH_RELAY_SERVER")
+            .unwrap_or_default()
+            .trim()
+            .to_owned(),
+        key: option_env!("UNITECH_RS_PUB_KEY")
+            .unwrap_or_default()
+            .trim()
+            .to_owned(),
+    })
+}
+
+#[cfg(windows)]
+fn admin_policy_server() -> Option<ServerConfig> {
+    use winreg::{enums::HKEY_LOCAL_MACHINE, RegKey};
+    let key = RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey("SOFTWARE\\Policies\\UNITECH BRASIL\\UNITECH Remote")
+        .ok()?;
+    let get = |name: &str| -> String {
+        key.get_value::<String, _>(name)
+            .unwrap_or_default()
+            .trim()
+            .to_owned()
+    };
+    let policy = ServerConfig {
+        id_server: get("IdServer"),
+        relay_server: get("RelayServer"),
+        key: get("Key"),
+    };
+    if policy.id_server.is_empty() {
+        return None;
     }
-    if let Some(s) = option_env!("UNITECH_RS_PUB_KEY").filter(|s| !s.is_empty()) {
-        v.push(("key", s.to_owned()));
+    if !is_authorized_server(&policy.id_server, &policy.key)
+        || (!policy.relay_server.is_empty() && is_public_rustdesk_host(&policy.relay_server))
+    {
+        hbb_common::log::error!(
+            "UNITECH: ignoring the server policy (public server or missing key)"
+        );
+        return None;
     }
-    v
+    Some(policy)
+}
+
+#[cfg(not(windows))]
+fn admin_policy_server() -> Option<ServerConfig> {
+    None
+}
+
+fn server_settings() -> Vec<(&'static str, String)> {
+    let Some(server) = admin_policy_server().or_else(builtin_server) else {
+        return Vec::new();
+    };
+    vec![
+        ("custom-rendezvous-server", server.id_server),
+        ("relay-server", server.relay_server),
+        ("key", server.key),
+    ]
+}
+
+/// Whether the server values are locked (a UNITECH server is built in or set by policy).
+pub fn server_locked() -> bool {
+    config::OVERWRITE_SETTINGS
+        .read()
+        .map(|m| {
+            m.get("custom-rendezvous-server")
+                .map_or(false, |v| !v.is_empty())
+        })
+        .unwrap_or(false)
+}
+
+fn is_public_rustdesk_host(host: &str) -> bool {
+    let h = host.trim().to_ascii_lowercase();
+    let h = h
+        .split(':')
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches('.');
+    h == "rustdesk.com" || h.ends_with(".rustdesk.com")
+}
+
+/// A server an administrator may configure: not RustDesk's public infrastructure, and with the
+/// server's public key (without it the client would accept any server at that address).
+fn is_authorized_server(host: &str, key: &str) -> bool {
+    !host.trim().is_empty() && !key.trim().is_empty() && !is_public_rustdesk_host(host)
 }
 
 fn overwrite_settings() -> Vec<(&'static str, String)> {
@@ -65,6 +155,10 @@ fn builtin_settings() -> Vec<(&'static str, String)> {
         // No web API (login, address book, device registration): OSS hbbs has none, and the
         // stock fallback would be admin.rustdesk.com.
         ("register-device", "N".to_owned()),
+        // Server, relay, API and key are not shown or editable by ordinary users (see module doc).
+        ("hide-network-settings", y()),
+        ("hide-server-settings", y()),
+        ("hide-proxy-settings", y()),
         ("hide-websocket-settings", y()),
         ("hide-remote-printer-settings", y()),
         ("hide-toolbar-view-camera", y()),
@@ -74,7 +168,10 @@ fn builtin_settings() -> Vec<(&'static str, String)> {
 }
 
 fn hard_settings() -> Vec<(&'static str, String)> {
-    vec![("disable-ab", "Y".to_owned()), ("disable-account", "Y".to_owned())]
+    vec![
+        ("disable-ab", "Y".to_owned()),
+        ("disable-account", "Y".to_owned()),
+    ]
 }
 
 #[cfg(test)]
@@ -85,21 +182,57 @@ mod tests {
     fn defaults_never_point_to_rustdesk_public_infrastructure() {
         apply_builtin_config();
         assert!(!config::RENDEZVOUS_SERVERS[0].contains("rustdesk.com"));
-        assert_ne!(config::RS_PUB_KEY, "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=");
+        assert_ne!(
+            config::RS_PUB_KEY,
+            "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw="
+        );
         assert!(config::Config::no_register_device());
-        assert_eq!(crate::common::get_api_server(String::new(), String::new()), "");
+        assert_eq!(
+            crate::common::get_api_server(String::new(), String::new()),
+            ""
+        );
         assert!(!config::Config::get_bool_option("allow-auto-update"));
         assert!(!config::Config::get_rendezvous_server().contains("rustdesk.com"));
         // APP_NAME is not asserted here: other tests replace it process-wide while running.
     }
 
     #[test]
-    fn user_settings_still_override_server_defaults() {
+    fn user_settings_cannot_redirect_the_builtin_server() {
         apply_builtin_config();
-        // Only defaults: Settings > Network still writes the user's own values above them.
-        let overwrite = config::OVERWRITE_SETTINGS.read().unwrap();
-        for k in ["custom-rendezvous-server", "relay-server", "key"] {
-            assert!(overwrite.get(k).is_none());
+        let Some(server) = builtin_server() else {
+            return; // build without a UNITECH server: nothing is locked
+        };
+        assert!(server_locked());
+        config::Config::set_option("custom-rendezvous-server".into(), "evil.example.net".into());
+        config::Config::set_option("key".into(), "x".into());
+        assert_eq!(
+            config::Config::get_option("custom-rendezvous-server"),
+            server.id_server
+        );
+        assert_eq!(config::Config::get_option("key"), server.key);
+    }
+
+    #[test]
+    fn server_settings_are_hidden_from_users() {
+        apply_builtin_config();
+        for k in [
+            "hide-network-settings",
+            "hide-server-settings",
+            "hide-proxy-settings",
+        ] {
+            assert_eq!(crate::get_builtin_option(k), "Y", "{k}");
         }
+        for k in ["hide-security-settings", "hide-general-settings"] {
+            assert_ne!(crate::get_builtin_option(k), "Y", "{k}");
+        }
+    }
+
+    #[test]
+    fn public_or_keyless_servers_are_refused() {
+        assert!(!is_authorized_server("rs-ny.rustdesk.com", "abc"));
+        assert!(!is_authorized_server("RustDesk.com:21116", "abc"));
+        assert!(!is_authorized_server("remote.unitechbrasil.com.br", ""));
+        assert!(is_authorized_server("remote.unitechbrasil.com.br", "abc"));
+        assert!(!is_public_rustdesk_host("notrustdesk.com"));
     }
 }

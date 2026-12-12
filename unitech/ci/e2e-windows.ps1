@@ -153,14 +153,24 @@ if (Test-Path $defCfg) {
 $s0 = Invoke-AppCli @('--option', 'custom-rendezvous-server')
 $k0 = Invoke-AppCli @('--option', 'key')
 Check 'C0' 'Servidor e chave pública UNITECH configurados automaticamente (sem configuração manual)' ($expSrv -and $s0 -match [regex]::Escape($expSrv) -and $k0 -match [regex]::Escape($expKey)) "servidor='$s0' chave='$k0' esperado='$expSrv'"
-$o1 = Invoke-AppCli @('--option', 'custom-rendezvous-server', '127.0.0.1')
-$o2 = Invoke-AppCli @('--option', 'key', $Key)
+# Política de administrador (HKLM, somente administradores gravam): único meio de trocar o servidor.
+function Set-UnitechPolicy([string]$Server, [string]$PolicyKey) {
+    $pk = 'HKLM:\SOFTWARE\Policies\UNITECH BRASIL\UNITECH Remote'
+    New-Item -Path $pk -Force | Out-Null
+    Set-ItemProperty -Path $pk -Name IdServer -Value $Server
+    Set-ItemProperty -Path $pk -Name Key -Value $PolicyKey
+}
+# Tentativa de redirecionar pelo caminho comum (linha de comando/configuração): deve ser ignorada.
+Invoke-AppCli @('--option', 'custom-rendezvous-server', 'servidor-nao-autorizado.example.net') | Out-Null
+$sRedir = Invoke-AppCli @('--option', 'custom-rendezvous-server')
+Check 'C2' 'Servidor não pode ser alterado sem a política de administrador' ($expSrv -and $sRedir -match [regex]::Escape($expSrv) -and $sRedir -notmatch 'example') "servidor após tentativa: '$sRedir'"
+Set-UnitechPolicy '127.0.0.1' $Key
 $Pw = 'Hm' + [Guid]::NewGuid().ToString('N').Substring(0, 12) + '#9'
 $o3 = Invoke-AppCli @('--password', $Pw)
 Restart-Service -Name $AppName -Force
 Start-Sleep -Seconds 10
 $o0 = Invoke-AppCli @('--option', 'custom-rendezvous-server')
-Record 'C1' 'Configuração por linha de comando (servidor, chave, senha permanente)' ($(if ($o3 -match 'Done') { 'APROVADO' } else { 'REPROVADO' })) "senha: '$o3' servidor lido: '$o0'"
+Record 'C1' 'Servidor de homologação pela política de administrador + senha permanente por linha de comando' ($(if ($o3 -match 'Done') { 'APROVADO' } else { 'REPROVADO' })) "senha: '$o3' servidor lido: '$o0'"
 Start-Sleep -Seconds 20
 $Id = Invoke-AppCli @('--get-id')
 Check 'T03' 'Geração automática do ID' ($Id -match '^\d{8,12}$') "id=$Id"
@@ -230,15 +240,16 @@ $o5 = Invoke-AppCli @('--option', 'approve-mode', 'password')
 Start-Sleep -Seconds 5
 
 # --- 18. Chave de servidor incorreta ----------------------------------------------------------------
-$o6 = Invoke-AppCli @('--option', 'key', 'Q2hhdmVJbmNvcnJldGFQYXJhVGVzdGVVTklURUNIMDE=')
-Start-Sleep -Seconds 5
+Set-UnitechPolicy '127.0.0.1' 'Q2hhdmVJbmNvcnJldGFQYXJhVGVzdGVVTklURUNIMDE='
+Restart-Service -Name $AppName -Force
+Start-Sleep -Seconds 15
 Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, '--password', $Pw
 Start-Sleep -Seconds 25
 Shot '08-chave-de-servidor-incorreta'
 $hbbsWarn = @(Get-Content (Join-Path $Logs 'hbbs.log') -ErrorAction SilentlyContinue | Select-String 'invalid key|LICENSE_MISMATCH|Authentication failed')
 Check 'T18' 'Recusa de chave de servidor incorreta' ($hbbsWarn.Count -gt 0) ("hbbs: " + (($hbbsWarn | Select-Object -Last 1) -join ''))
 CloseUi
-$o7 = Invoke-AppCli @('--option', 'key', $Key)
+Set-UnitechPolicy '127.0.0.1' $Key
 
 # --- 4. Persistência do ID após reinício do serviço -------------------------------------------------
 Restart-Service -Name $AppName -Force
