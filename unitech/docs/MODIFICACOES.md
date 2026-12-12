@@ -25,3 +25,16 @@ que o próprio RustDesk oferece (`DEFAULT_SETTINGS`, `BUILTIN_SETTINGS`, etc.).
 | `server/src/common.rs` | Consulta diária a `api.rustdesk.com` desativada (reativável com `UNITECH_ALLOW_UPDATE_CHECK=Y`) | Independência |
 | `.github/workflows/*` | Workflows UNITECH; originais movidos para `.github/upstream-workflows/` | Build próprio |
 | Instalador MSI | Gerado com `--app-name UNITECH-Remote -m "UNITECH BRASIL"`; `License.rtf` substituído pelo aviso AGPL (`unitech/legal/License.rtf`) no lugar da política de privacidade do site rustdesk.com | Identidade e licença |
+
+## Versão 0.1.1-alpha (12/12/2026) — correção do chat de voz e servidor padrão
+
+| Arquivo | Modificação | Motivo |
+|---|---|---|
+| `src/unitech_audio_diag.rs` (novo) | Contadores de diagnóstico do áudio por processo (captura, nível em dBFS, codificação, envio, recepção, decodificação, saída, erros), uma linha `[audio-diag]` a cada 5 s; registra uma vez quando o Windows nega o microfone. Nenhum conteúdo de áudio é guardado | Comprovar cada etapa do áudio (ver `DIAGNOSTICO-AUDIO.md`) |
+| `src/server/audio_service.rs` | Ganchos de contagem na captura/codificação; erros de abertura da captura repassados ao diagnóstico | Evidência |
+| `src/client.rs`, `src/client/io_loop.rs` | Ganchos de contagem; novo aviso **"Microfone bloqueado"** ao técnico quando o Windows nega o microfone durante a chamada | Causa raiz do chat de voz mudo |
+| `src/server/connection.rs` | Gancho de contagem; quando o microfone do **cliente** é negado durante a chamada, o técnico recebe aviso com a solução | Mesmo defeito do lado do cliente (ex.: versão portátil) |
+| `src/client/audio_playback.rs` | Gancho de contagem na saída | Evidência |
+| `unitech/config/servidor-padrao.env` (novo) | Servidor padrão (VPS 189.24.32.140) e **chave pública** usados no build quando não há variáveis do repositório | Clientes conectam sem configuração manual |
+| `.github/workflows/unitech-windows.yml` | Lê o servidor padrão do arquivo acima; teste automático de áudio com cabo virtual | Build e homologação |
+| `unitech/ci/e2e-audio-windows.ps1` (novo) | Teste automatizado da chamada de voz (privacidade negada → aviso; permitida → contadores nos dois sentidos) | Regressão |

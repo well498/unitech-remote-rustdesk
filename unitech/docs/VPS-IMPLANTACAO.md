@@ -50,7 +50,8 @@ cerca de 0,5 GB/dia. Nada foi removido; recomenda-se investigar a origem.
 | Espaço | 13 MB (`/opt`) + 92 KB (dados) |
 | Memória total usada | 638 MB → 656 MB |
 | Portal e homologação | 200 e 200 (inalterados) |
-| Firewalls | **inalterados** (aguardando autorização) |
+| UFW | autorizado em 12/12/2026 18:07: `ufw allow 21115:21117/tcp` e `ufw allow 21116/udp` (IPv4/IPv6, com comentário "UNITECH Remote"); 21118/21119 fechadas; backup das regras anteriores em `/root/unitech-remote-server-backup/ufw-antes-*.txt`. Reversão: `ufw delete allow 21115:21117/tcp` e `ufw delete allow 21116/udp` |
+| Firewall Hostinger | **inalterado**. Captura (tcpdump) durante teste externo: SYN chegam na porta 80, **nenhum** pacote chega em 21115–21117 → bloqueio na rede da Hostinger, antes do UFW |
 
 ## 4. Dados para configurar os clientes
 
