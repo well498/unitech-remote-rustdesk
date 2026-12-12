@@ -147,7 +147,12 @@ Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, '--password', $Pw
 Start-Sleep 30
 Shot 'a01-sessao-antes-da-chamada'
 $remote = Find-UiaButton "^$Id|$Id@"
-[System.Windows.Forms.SendKeys]::SendWait('^m')
+# Barra da sessão: "Chat" -> "Chamada de voz"
+$chatBtn = Find-UiaButton '^Chat$'
+if ($chatBtn) { Write-Host ("Chat: " + (Click-Element $chatBtn)) } else { Write-Host 'Chat: botão não encontrado' }
+Start-Sleep 3
+$voiceItem = Find-UiaButton '^(Chamada de voz|Voice call)$'
+if ($voiceItem) { Write-Host ("Chamada de voz: " + (Click-Element $voiceItem)) } else { Write-Host 'Chamada de voz: item não encontrado' }
 Start-Sleep 8
 Shot 'a02-pedido-de-chamada'
 Write-Host '--- Elementos de interface com nome (UIA) ---'
@@ -155,15 +160,17 @@ $root = [System.Windows.Automation.AutomationElement]::RootElement
 $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
     ForEach-Object { try { $_.Current.Name } catch {} } | Where-Object { $_ } | Select-Object -Unique -First 80 | ForEach-Object { Write-Host "  uia: $_" }
 $accept = $null
-for ($i = 0; $i -lt 10 -and -not $accept; $i++) { $accept = Find-UiaButton '^(Aceitar|Accept)$'; if (-not $accept) { Start-Sleep 2 } }
+for ($i = 0; $i -lt 10 -and -not $accept; $i++) { $accept = Find-UiaButton '^(Aceitar|Accept|Aceitar chamada)$'; if (-not $accept) { Start-Sleep 2 } }
 $how = if ($accept) { Click-Element $accept } else { 'nao-encontrado' }
 Record 'A2' 'Chamada de voz iniciada e aceita (automação)' ($(if ($accept) { 'APROVADO' } else { 'REPROVADO' })) "aceite=$how"
 Start-Sleep 25
 Shot 'a03-chamada-em-andamento'
 $during = Collect-AppLogs 'durante-chamada'
 
-# Encerrar a chamada (Ctrl+M) e a sessão
-[System.Windows.Forms.SendKeys]::SendWait('^m'); Start-Sleep 5
+# Encerrar a chamada pelo lado controlado ("Encerrar chamada de voz") e depois a sessão
+$stop = Find-UiaButton '^(Encerrar chamada de voz|Stop voice call|Parar chamada de voz)$'
+if ($stop) { Write-Host ("Encerrar chamada: " + (Click-Element $stop)) } else { Write-Host 'Encerrar chamada: botão não encontrado' }
+Start-Sleep 5
 Shot 'a04-chamada-encerrada'
 $player.Stop()
 Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "$AppName.exe" -and $_.CommandLine -notmatch '--service|--server|--tray' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
