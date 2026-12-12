@@ -143,6 +143,9 @@ jobs:
           V_RELAY: ${{ vars.UNITECH_RELAY_SERVER }}
           V_KEY: ${{ vars.UNITECH_RS_PUB_KEY }}
         run: |
+          if [ -z "$V_ID" ] && [ -f unitech/config/servidor-padrao.env ]; then
+            . unitech/config/servidor-padrao.env; V_ID=$UNITECH_ID_SERVER; V_KEY=${V_KEY:-$UNITECH_RS_PUB_KEY}
+          fi
           [ -n "$V_ID" ] && echo "UNITECH_ID_SERVER=$V_ID" >> $GITHUB_ENV
           [ -n "$V_RELAY" ] && echo "UNITECH_RELAY_SERVER=$V_RELAY" >> $GITHUB_ENV
           [ -n "$V_KEY" ] && echo "UNITECH_RS_PUB_KEY=$V_KEY" >> $GITHUB_ENV

@@ -159,7 +159,14 @@ $remote = Find-UiaButton "^$Id|$Id@"
 $voiceItem = $null
 for ($t = 0; $t -lt 6 -and -not $voiceItem; $t++) {
     $chatBtn = $null
-    for ($k = 0; $k -lt 10 -and -not $chatBtn; $k++) { $chatBtn = Find-UiaButton '^Chat$'; if (-not $chatBtn) { Start-Sleep 3 } }
+    for ($k = 0; $k -lt 10 -and -not $chatBtn; $k++) {
+        $chatBtn = Find-UiaButton '^Chat$'
+        if (-not $chatBtn) {
+            $show = Find-UiaButton '^(Mostrar barra de ferramentas|Show Toolbar)$'
+            if ($show) { Write-Host ("Barra de ferramentas: " + (Click-Element $show)) }
+            Start-Sleep 3
+        }
+    }
     if ($chatBtn) { Write-Host ("Chat: " + (Click-Element $chatBtn)) } else { Write-Host 'Chat: botão não encontrado' }
     Start-Sleep 3
     $voiceItem = Find-UiaButton '^(Chamada de voz|Voice call)$'
