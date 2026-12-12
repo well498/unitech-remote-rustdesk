@@ -435,9 +435,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REUSE: ${{ inputs.reuse-run-id }}
         run: |
-          read -r sha concl <<< "$(gh api repos/${{ github.repository }}/actions/runs/$REUSE --jq '.head_sha + " " + .conclusion')"
-          echo "Execução reaproveitada: $REUSE commit=$sha conclusão=$concl"
-          [ "$concl" = "success" ] || { echo "A execução reaproveitada não foi aprovada."; exit 1; }
+          sha=$(gh api repos/${{ github.repository }}/actions/runs/$REUSE --jq '.head_sha')
+          # Os executáveis vêm dos jobs de build; os testes de homologação valem os desta execução.
+          builds=$(gh api "repos/${{ github.repository }}/actions/runs/$REUSE/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name == "x86_64-pc-windows-msvc" or (.name | startswith("server /")) or (.name | startswith("Verificações"))) | .conclusion] | join(" ")')
+          echo "Execução reaproveitada: $REUSE commit=$sha builds=$builds"
+          for c in $builds; do [ "$c" = "success" ] || { echo "Build reaproveitado não aprovado ($builds)."; exit 1; }; done
+          [ $(echo $builds | wc -w) -ge 4 ] || { echo "Jobs de build não encontrados ($builds)."; exit 1; }
           changed=$(git diff --name-only "$sha" "$GITHUB_SHA" | grep -Ev '^(\.github/|unitech/docs/|unitech/ci/|unitech/tests/|unitech/legal/LEIA-ME)|\.md$' || true)
           if [ -n "$changed" ]; then echo "O código mudou desde o build reaproveitado:"; echo "$changed"; exit 1; fi
 
