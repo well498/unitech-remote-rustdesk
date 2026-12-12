@@ -72,7 +72,7 @@ function Click-Element($e) {
         $r = $e.Current.BoundingRectangle
         $x = [int]($r.X + $r.Width / 2); $y = [int]($r.Y + $r.Height / 2)
         [void][W.M]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 300
-        for ($k = 0; $k -lt 2; $k++) { [W.M]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80; [W.M]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 400 }
+        [W.M]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80; [W.M]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 400
         return "click@$x,$y"
     }
 }
