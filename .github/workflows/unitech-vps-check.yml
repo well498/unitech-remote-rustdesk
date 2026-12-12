@@ -1,0 +1,45 @@
+# UNITECH Remote - verificação EXTERNA (pela internet) do servidor na VPS.
+# Somente leitura: testa quais portas respondem de fora e, se a chave pública for informada,
+# executa o teste de protocolo do servidor (registro, chave incorreta, relay) pela internet.
+name: UNITECH Remote - Verificação externa do servidor
+
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: "Endereço público do servidor"
+        type: string
+        default: "189.24.32.140"
+      key:
+        description: "Chave pública do servidor (id_ed25519.pub) - opcional"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: TCP ports reachable from the internet
+        env:
+          HOST: ${{ inputs.host }}
+        run: |
+          for p in 22 80 443 21115 21116 21117; do
+            if timeout 6 bash -c "</dev/tcp/$HOST/$p" 2>/dev/null; then echo "TCP $p: ABERTA"; else echo "TCP $p: fechada/filtrada"; fi
+          done | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Server protocol test over the internet
+        if: ${{ inputs.key != '' }}
+        env:
+          HOST: ${{ inputs.host }}
+          KEY: ${{ inputs.key }}
+        run: |
+          python3 -m pip install --quiet protobuf grpcio-tools
+          python3 unitech/tests/server_smoke_test.py "$HOST" "$KEY" | tee -a "$GITHUB_STEP_SUMMARY"
