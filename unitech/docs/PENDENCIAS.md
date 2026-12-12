@@ -30,3 +30,16 @@ reais de acesso remoto entre computadores em redes diferentes.
   passa 110/110 (GitHub Actions).
 - Ordem de inicialização do servidor: o HBBR agora só inicia depois que o HBBS gerou a chave
   (proteção contra chaves divergentes na primeira execução; nova verificação 8 no teste).
+
+## Situação em 12/12/2026 (0.1.1-alpha)
+Concluído e comprovado por testes automatizados: servidor na VPS pela internet (9/9, inclui relay
+completo), firewalls (UFW e Hostinger) somente com 21115–21117/tcp e 21116/udp, cliente com
+servidor e chave embutidos (C0), correção do chat de voz (aviso de microfone bloqueado; voz nos
+dois sentidos por contadores). Pré-release: https://github.com/well498/unitech-remote-rustdesk/releases/tag/v0.1.1-alpha
+(executáveis do build 49030545962, testados na execução 49037754665).
+
+Pendente (depende do responsável):
+1. Teste físico com dois computadores em redes diferentes, incluindo **voz audível nos dois
+   sentidos** (`TESTE-FISICO-v0.1.1.md`). O projeto não está concluído antes disso.
+2. Após aprovação física: incorporar o ramo `fix/chat-voz-e-vps` ao `main`.
+3. Executáveis não assinados (certificado não adquirido, por decisão do responsável).
