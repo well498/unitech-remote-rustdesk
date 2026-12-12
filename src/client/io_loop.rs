@@ -1386,7 +1386,7 @@ impl<T: InvokeUiSession> Remote<T> {
                 self.handler.msgbox(
                     "custom-nocancel",
                     "Microfone bloqueado",
-                    "O Windows negou o acesso ao microfone, por isso o cliente não ouve a sua voz. Abra Configurações > Privacidade e segurança > Microfone, ative \"Acesso ao microfone\" e \"Permitir que aplicativos da área de trabalho acessem o microfone\". Depois encerre e inicie a chamada de voz novamente.",
+                    "O Windows negou o acesso ao microfone, por isso o cliente não ouve a sua voz. Abra Configurações > Privacidade e segurança > Microfone, ative \"Acesso ao microfone\" e \"Permitir que aplicativos da área de trabalho acessem o microfone\". Depois encerre e inicie a chamada de voz novamente; se continuar bloqueado, feche e abra o UNITECH Remote.",
                     "",
                 );
             }

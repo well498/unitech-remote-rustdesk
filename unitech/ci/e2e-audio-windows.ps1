@@ -166,6 +166,9 @@ function Show-MicPrivacy([string]$Label) {
 Show-MicPrivacy 'antes'
 function Set-MicPrivacy([string]$Mode) {
     foreach ($k in $micKeys[0..1]) { New-Item -Path $k -Force | Out-Null; Set-ItemProperty -Path $k -Name Value -Value $Mode }
+    # A tela de Configurações notifica o serviço de consentimento; gravando o registro direto,
+    # o serviço (camsvc) precisa ser reiniciado para valer.
+    Restart-Service camsvc -Force -ErrorAction SilentlyContinue
     Show-MicPrivacy $Mode
 }
 

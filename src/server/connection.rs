@@ -1263,7 +1263,7 @@ impl Connection<'_> {
                         msg_out.set_message_box(MessageBox {
                             msgtype: "nook-nocancel-hasclose".to_owned(),
                             title: "Microfone do cliente bloqueado".to_owned(),
-                            text: "O Windows do computador remoto negou o acesso ao microfone, por isso a voz do cliente não chega até você. No computador do cliente: Configurações > Privacidade e segurança > Microfone, ative \"Acesso ao microfone\" e \"Permitir que aplicativos da área de trabalho acessem o microfone\"; depois reinicie a chamada de voz.".to_owned(),
+                            text: "O Windows do computador remoto negou o acesso ao microfone, por isso a voz do cliente não chega até você. No computador do cliente: Configurações > Privacidade e segurança > Microfone, ative \"Acesso ao microfone\" e \"Permitir que aplicativos da área de trabalho acessem o microfone\"; depois reinicie a chamada de voz (se continuar bloqueado, reconecte a sessão).".to_owned(),
                             link: "".to_owned(),
                             ..Default::default()
                         });
