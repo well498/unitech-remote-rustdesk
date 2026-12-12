@@ -164,55 +164,94 @@ function Show-MicPrivacy([string]$Label) {
     }
 }
 Show-MicPrivacy 'antes'
-$MicMode = if ($env:UNITECH_MIC_PRIVACY) { $env:UNITECH_MIC_PRIVACY } else { 'Allow' }
-if ($MicMode -ne 'keep') {
-    foreach ($k in $micKeys[0..1]) { New-Item -Path $k -Force | Out-Null; Set-ItemProperty -Path $k -Name Value -Value $MicMode }
-    Show-MicPrivacy 'depois'
+function Set-MicPrivacy([string]$Mode) {
+    foreach ($k in $micKeys[0..1]) { New-Item -Path $k -Force | Out-Null; Set-ItemProperty -Path $k -Name Value -Value $Mode }
+    Show-MicPrivacy $Mode
 }
+
+function Open-VoiceCall([string]$Label) {
+    $voiceItem = $null
+    for ($t = 0; $t -lt 6 -and -not $voiceItem; $t++) {
+        $chatBtn = $null
+        for ($k = 0; $k -lt 10 -and -not $chatBtn; $k++) {
+            $chatBtn = Find-UiaButton '^Chat$'
+            if (-not $chatBtn) {
+                $show = Find-UiaButton '^(Mostrar barra de ferramentas|Show Toolbar)$'
+                if ($show) { Write-Host ("Barra de ferramentas: " + (Click-Element $show)) }
+                Start-Sleep 3
+            }
+        }
+        if ($chatBtn) { Write-Host ("[$Label] Chat: " + (Click-Element $chatBtn)) } else { Write-Host "[$Label] Chat: botão não encontrado" }
+        Start-Sleep 3
+        $voiceItem = Find-UiaButton '^(Chamada de voz|Voice call)$'
+    }
+    if ($voiceItem) { Write-Host ("[$Label] Chamada de voz: " + (Click-Element $voiceItem)) } else { Write-Host "[$Label] Chamada de voz: item não encontrado" }
+    Start-Sleep 8
+    $accept = $null
+    for ($i = 0; $i -lt 10 -and -not $accept; $i++) { $accept = Find-UiaButton '^(Aceitar|Accept|Aceitar chamada)$'; if (-not $accept) { Start-Sleep 2 } }
+    $accepted = $false
+    for ($t = 0; $t -lt 3 -and $accept; $t++) {
+        $how = Click-Element $accept; Start-Sleep 4
+        $accept = Find-UiaButton '^(Aceitar|Accept)$'
+        if (-not $accept) { $accepted = $true }
+        Write-Host "[$Label] aceite tentativa $($t + 1): $how; ainda pendente=$([bool]$accept)"
+    }
+    return $accepted
+}
+
+function Close-VoiceCall([string]$Label) {
+    $stop = Find-UiaButton '^(Encerrar chamada de voz|Stop voice call|Parar chamada de voz)$'
+    if ($stop) { Write-Host ("[$Label] Encerrar chamada: " + (Click-Element $stop)); return $true }
+    Write-Host "[$Label] Encerrar chamada: botão não encontrado"; return $false
+}
+
+# Soma um campo das linhas [audio-diag] de um processo a partir de um instante (UTC).
+function Get-DiagSum([string]$Dir, [string]$Who, [string]$Field, [datetime]$SinceUtc) {
+    $files = Get-ChildItem $Dir -Recurse -File -ErrorAction SilentlyContinue | Where-Object {
+        if ($Who -eq 'tecnico') { $_.FullName -match 'AppData_Roaming' -and $_.FullName -notmatch 'systemprofile|LocalService' } else { $_.FullName -match 'systemprofile|LocalService' } }
+    $sum = 0
+    foreach ($f in $files) {
+        foreach ($m in (Select-String -Path $f.FullName -Pattern '^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\.\d+ \+00:00\].*\[audio-diag\].*' -ErrorAction SilentlyContinue)) {
+            $ts = [datetime]::ParseExact($m.Matches[0].Groups[1].Value, 'yyyy-MM-dd HH:mm:ss', $null)
+            if ($ts -ge $SinceUtc -and $m.Line -match " $Field=(\d+)") { $sum += [int64]$Matches[1] }
+        }
+    }
+    return $sum
+}
+
 Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, '--password', $Pw
 Start-Sleep 30
 Shot 'a01-sessao-antes-da-chamada'
-$remote = Find-UiaButton "^$Id|$Id@"
-# Barra da sessão: "Chat" -> "Chamada de voz"
-$voiceItem = $null
-for ($t = 0; $t -lt 6 -and -not $voiceItem; $t++) {
-    $chatBtn = $null
-    for ($k = 0; $k -lt 10 -and -not $chatBtn; $k++) {
-        $chatBtn = Find-UiaButton '^Chat$'
-        if (-not $chatBtn) {
-            $show = Find-UiaButton '^(Mostrar barra de ferramentas|Show Toolbar)$'
-            if ($show) { Write-Host ("Barra de ferramentas: " + (Click-Element $show)) }
-            Start-Sleep 3
-        }
-    }
-    if ($chatBtn) { Write-Host ("Chat: " + (Click-Element $chatBtn)) } else { Write-Host 'Chat: botão não encontrado' }
-    Start-Sleep 3
-    $voiceItem = Find-UiaButton '^(Chamada de voz|Voice call)$'
-}
-if ($voiceItem) { Write-Host ("Chamada de voz: " + (Click-Element $voiceItem)) } else { Write-Host 'Chamada de voz: item não encontrado' }
-Start-Sleep 8
-Shot 'a02-pedido-de-chamada'
-Write-Host '--- Elementos de interface com nome (UIA) ---'
-$root = [System.Windows.Automation.AutomationElement]::RootElement
-$root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
-    ForEach-Object { try { $_.Current.Name } catch {} } | Where-Object { $_ } | Select-Object -Unique -First 80 | ForEach-Object { Write-Host "  uia: $_" }
-$accept = $null
-for ($i = 0; $i -lt 10 -and -not $accept; $i++) { $accept = Find-UiaButton '^(Aceitar|Accept|Aceitar chamada)$'; if (-not $accept) { Start-Sleep 2 } }
-$how = 'nao-encontrado'; $accepted = $false
-for ($t = 0; $t -lt 3 -and $accept; $t++) {
-    $how = Click-Element $accept; Start-Sleep 4
-    $accept = Find-UiaButton '^(Aceitar|Accept)$'
-    if (-not $accept) { $accepted = $true }
-    Write-Host "aceite tentativa $($t + 1): $how; ainda pendente=$([bool]$accept)"
-}
-Record 'A2' 'Chamada de voz iniciada e aceita (automação)' ($(if ($accepted) { 'APROVADO' } else { 'REPROVADO' })) "aceite=$how"
-Start-Sleep 25
+
+# Fase 1: privacidade do microfone NEGADA para aplicativos da área de trabalho (técnico).
+Set-MicPrivacy 'Deny'
+$ok1 = Open-VoiceCall 'negado'
+Record 'A2' 'Chamada de voz iniciada e aceita (microfone do técnico bloqueado)' ($(if ($ok1) { 'APROVADO' } else { 'REPROVADO' })) ''
+$warn = $null
+for ($i = 0; $i -lt 10 -and -not $warn; $i++) { $warn = Find-UiaButton '^Microfone bloqueado$'; if (-not $warn) { Start-Sleep 2 } }
+Shot 'a02-aviso-microfone-bloqueado'
+Record 'A4' 'Aviso "Microfone bloqueado" exibido ao técnico quando o Windows nega o microfone' ($(if ($warn) { 'APROVADO' } else { 'REPROVADO' })) ''
+$okBtn = Find-UiaButton '^OK$'; if ($okBtn) { Write-Host ("Fechar aviso: " + (Click-Element $okBtn)) }
+$closed1 = Close-VoiceCall 'negado'
+Start-Sleep 6
+
+# Fase 2: privacidade PERMITIDA; nova chamada na mesma sessão (encerrar e reiniciar).
+Set-MicPrivacy 'Allow'
+$t2 = [datetime]::UtcNow
+$ok2 = Open-VoiceCall 'permitido'
+Record 'A5' 'Encerrar e reiniciar a chamada de voz na mesma sessão' ($(if ($closed1 -and $ok2) { 'APROVADO' } else { 'REPROVADO' })) "encerrada=$closed1 reiniciada=$ok2"
+Start-Sleep 30
 Shot 'a03-chamada-em-andamento'
 $during = Collect-AppLogs 'durante-chamada'
-
-# Encerrar a chamada pelo lado controlado ("Encerrar chamada de voz") e depois a sessão
-$stop = Find-UiaButton '^(Encerrar chamada de voz|Stop voice call|Parar chamada de voz)$'
-if ($stop) { Write-Host ("Encerrar chamada: " + (Click-Element $stop)) } else { Write-Host 'Encerrar chamada: botão não encontrado' }
+$tTx = Get-DiagSum $during 'tecnico' 'tx_voice' $t2
+$cRx = Get-DiagSum $during 'cliente' 'rx' $t2
+$cOut = Get-DiagSum $during 'cliente' 'out_pcm' $t2
+$cEnc = Get-DiagSum $during 'cliente' 'enc' $t2
+$tRx = Get-DiagSum $during 'tecnico' 'rx' $t2
+$tOut = Get-DiagSum $during 'tecnico' 'out_pcm' $t2
+Record 'A6' 'Voz técnico -> cliente (contadores: enviado, recebido, reproduzido)' ($(if ($tTx -gt 0 -and $cRx -gt 0 -and $cOut -gt 0) { 'APROVADO' } else { 'REPROVADO' })) "tecnico.tx_voice=$tTx cliente.rx=$cRx cliente.out_pcm=$cOut"
+Record 'A7' 'Voz cliente -> técnico (contadores: codificado, recebido, reproduzido)' ($(if ($cEnc -gt 0 -and $tRx -gt 0 -and $tOut -gt 0) { 'APROVADO' } else { 'REPROVADO' })) "cliente.enc=$cEnc tecnico.rx=$tRx tecnico.out_pcm=$tOut"
+$closed2 = Close-VoiceCall 'permitido'
 Start-Sleep 5
 Shot 'a04-chamada-encerrada'
 $player.Stop()

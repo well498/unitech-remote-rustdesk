@@ -1254,6 +1254,21 @@ impl Connection<'_> {
                         }
                     }
                     conn.file_remove_log_control.on_timer().drain(..).map(|x| conn.send_to_cm(x)).count();
+                    if conn.voice_calling && crate::unitech_audio_diag::take_capture_access_denied() {
+                        // UNITECH: the client's microphone is blocked (e.g. portable client run as
+                        // the user with microphone privacy off). Tell the technician instead of
+                        // leaving the call silent.
+                        log::error!("Voice call: the microphone could not be opened (access denied by Windows privacy settings)");
+                        let mut msg_out = Message::new();
+                        msg_out.set_message_box(MessageBox {
+                            msgtype: "nook-nocancel-hasclose".to_owned(),
+                            title: "Microfone do cliente bloqueado".to_owned(),
+                            text: "O Windows do computador remoto negou o acesso ao microfone, por isso a voz do cliente não chega até você. No computador do cliente: Configurações > Privacidade e segurança > Microfone, ative \"Acesso ao microfone\" e \"Permitir que aplicativos da área de trabalho acessem o microfone\"; depois reinicie a chamada de voz.".to_owned(),
+                            link: "".to_owned(),
+                            ..Default::default()
+                        });
+                        conn.send(msg_out).await;
+                    }
                     #[cfg(feature = "hwcodec")]
                     conn.update_supported_encoding();
                 }

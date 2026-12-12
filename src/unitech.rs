@@ -11,7 +11,7 @@
 use hbb_common::config;
 use std::collections::HashMap;
 
-pub const UNITECH_VERSION: &str = "0.1.0-alpha";
+pub const UNITECH_VERSION: &str = "0.1.1-alpha";
 pub const UNITECH_SOURCE_URL: &str = "https://github.com/well498/unitech-remote-rustdesk";
 
 pub fn apply_builtin_config() {

@@ -5067,6 +5067,8 @@ pub enum Data {
     ElevateWithLogon(String, String),
     NewVoiceCall,
     CloseVoiceCall,
+    /// UNITECH: the local microphone could not be opened for the voice call (access denied).
+    VoiceCallMicDenied,
     ContinueInsecureConnection,
     ResetDecoder(Option<usize>),
     RenameFile((i32, String, String, bool)),

@@ -10,7 +10,7 @@
 //! Only counters and signal levels are kept: no audio content is stored or logged.
 use hbb_common::log;
 use std::sync::{
-    atomic::{AtomicU64, Ordering},
+    atomic::{AtomicBool, AtomicU64, Ordering},
     Mutex,
 };
 use std::time::{Duration, Instant};
@@ -34,6 +34,9 @@ static OUT_CALLBACKS: AtomicU64 = AtomicU64::new(0);
 static OUT_PCM: AtomicU64 = AtomicU64::new(0);
 static OUT_SILENCE: AtomicU64 = AtomicU64::new(0);
 static ERRORS: AtomicU64 = AtomicU64::new(0);
+/// Set when opening the capture device failed because Windows refused access (microphone
+/// privacy: "Let desktop apps access your microphone" off for this user).
+static CAPTURE_ACCESS_DENIED: AtomicBool = AtomicBool::new(false);
 
 lazy_static::lazy_static! {
     static ref LEVEL: Mutex<Level> = Default::default();
@@ -105,6 +108,24 @@ pub fn on_error() {
     ERRORS.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Opening/recreating the capture stream failed. Records whether Windows denied access.
+pub fn on_capture_open_error(err: &str) {
+    ERRORS.fetch_add(1, Ordering::Relaxed);
+    if is_access_denied(err) {
+        CAPTURE_ACCESS_DENIED.store(true, Ordering::Relaxed);
+    }
+}
+
+/// `true` once after a capture-open failure caused by denied access; resets the flag.
+pub fn take_capture_access_denied() -> bool {
+    CAPTURE_ACCESS_DENIED.swap(false, Ordering::Relaxed)
+}
+
+fn is_access_denied(err: &str) -> bool {
+    // E_ACCESSDENIED from WASAPI (cpal reports the HRESULT text and code).
+    err.contains("0x80070005") || err.to_ascii_lowercase().contains("access is denied")
+}
+
 fn db(v: f64) -> f64 {
     if v <= 1e-9 {
         -120.0
@@ -125,7 +146,11 @@ fn maybe_report() {
     drop(last);
     let (lvl, peak) = match LEVEL.lock() {
         Ok(mut l) => {
-            let rms = if l.n > 0 { (l.sum_sq / l.n as f64).sqrt() } else { 0.0 };
+            let rms = if l.n > 0 {
+                (l.sum_sq / l.n as f64).sqrt()
+            } else {
+                0.0
+            };
             let peak = l.peak as f64;
             *l = Level::default();
             (db(rms), db(peak))
@@ -152,6 +177,18 @@ fn maybe_report() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn access_denied_is_detected_once() {
+        let _ = super::take_capture_access_denied();
+        super::on_capture_open_error(
+            "A backend-specific error has occurred: Access is denied. (0x80070005)",
+        );
+        assert!(super::take_capture_access_denied());
+        assert!(!super::take_capture_access_denied());
+        super::on_capture_open_error("Failed to get default input device");
+        assert!(!super::take_capture_access_denied());
+    }
+
     use super::*;
 
     #[test]

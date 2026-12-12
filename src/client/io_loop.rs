@@ -614,8 +614,17 @@ impl<T: InvokeUiSession> Remote<T> {
                 true,
             );
             let tx_audio = self.sender.clone();
+            let _ = crate::unitech_audio_diag::take_capture_access_denied();
             std::thread::spawn(move || {
+                let mut mic_denied_notified = false;
                 loop {
+                    if !mic_denied_notified
+                        && crate::unitech_audio_diag::take_capture_access_denied()
+                    {
+                        mic_denied_notified = true;
+                        log::error!("Voice call: the microphone could not be opened (access denied by Windows privacy settings)");
+                        tx_audio.send(Data::VoiceCallMicDenied).ok();
+                    }
                     // check if client is closed
                     match rx.try_recv() {
                         Ok(_) | Err(std::sync::mpsc::TryRecvError::Disconnected) => {
@@ -1372,6 +1381,14 @@ impl<T: InvokeUiSession> Remote<T> {
                 );
                 allow_err!(peer.send(&msg).await);
                 self.handler.on_voice_call_waiting();
+            }
+            Data::VoiceCallMicDenied => {
+                self.handler.msgbox(
+                    "custom-nocancel",
+                    "Microfone bloqueado",
+                    "O Windows negou o acesso ao microfone, por isso o cliente não ouve a sua voz. Abra Configurações > Privacidade e segurança > Microfone, ative \"Acesso ao microfone\" e \"Permitir que aplicativos da área de trabalho acessem o microfone\". Depois encerre e inicie a chamada de voz novamente.",
+                    "",
+                );
             }
             Data::CloseVoiceCall => {
                 self.stop_voice_call();

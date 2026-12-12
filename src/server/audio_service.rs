@@ -283,11 +283,15 @@ mod cpal_impl {
                 super::restart();
             }
         }
-        if !RESTARTING.load(Ordering::SeqCst) {
+        let res = if !RESTARTING.load(Ordering::SeqCst) {
             run_serv_snapshot(sp, state)
         } else {
             run_restart(sp, state)
+        };
+        if let Err(e) = &res {
+            crate::unitech_audio_diag::on_capture_open_error(&e.to_string());
         }
+        res
     }
 
     #[derive(Clone, Copy)]
