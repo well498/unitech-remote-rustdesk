@@ -142,3 +142,41 @@ Usar duas máquinas (A = técnico, B = cliente), ambas apontando para o servidor
 | 9 | Instalador EXE/MSI | Instalar, atualizar, desinstalar | Sem resíduos de serviço |
 | 10 | Portátil | Executar o EXE sem instalar | Funciona sem privilégios de administrador |
 | 11 | Chave errada | Cliente com Key diferente | Conexão recusada |
+
+## Etapa 0.1.1-alpha — servidor na VPS e chat de voz (12/12/2026)
+
+### Infraestrutura (VPS Hostinger 189.24.32.140) — testes AUTOMATIZADOS pela internet
+Execução `unitech-vps-check` 49033038575 (runner do GitHub, rede externa):
+
+| Teste | Resultado |
+|---|---|
+| TCP 22, 80, 443 abertas (serviços existentes) | APROVADO |
+| TCP 21115, 21116, 21117 abertas | APROVADO |
+| TCP 21118, 21119 fechadas | APROVADO |
+| 1. Registro de ID por UDP 21116 (protocolo real RustDesk) | APROVADO |
+| 2. Registro da chave do dispositivo (UDP) | APROVADO |
+| 3. Dispositivo online | APROVADO |
+| 4. Chave incorreta recusada (HBBS) | APROVADO |
+| 5. Pedido de conexão encaminhado ao dispositivo | APROVADO |
+| 6. ID inexistente informado | APROVADO |
+| 7. Chave incorreta recusada (HBBR) | APROVADO |
+| 8. HBBR aceita a chave correta | APROVADO |
+| 9. Sessão completa via HBBR, dados nos dois sentidos | APROVADO |
+| Nova conexão SSH ao IP público (handshake) | APROVADO |
+| Portal e homologação HTTP 200; caddy, ssh, unitech-portal, unitech-homolog, fail2ban ativos | APROVADO |
+
+Firewalls (autorizados pelo responsável em 12/12/2026): UFW `21115:21117/tcp` e `21116/udp`;
+grupo Hostinger `portal-unitech-22-80-443` (somente a VPS 2220155) com as mesmas duas regras
+adicionadas (IDs 2918709 e 2918710), regras 22/80/443 e "Drop any" preservadas, sincronizado.
+Reversão Hostinger: remover as regras 2918709/2918710 e "Aplicar alterações".
+
+### Chat de voz — testes AUTOMATIZADOS (Windows, áudio virtual)
+Ver `DIAGNOSTICO-AUDIO.md`. Linha de base (build sem a correção, execução 49031384790):
+chamada iniciada/aceita APROVADO; aviso de microfone bloqueado **REPROVADO** (reproduz o
+defeito); após permitir o microfone e reabrir o app: técnico→cliente APROVADO (tx 3161, rx 3146,
+saída 3,02 M amostras), cliente→técnico APROVADO (enc 4996, rx 4996, saída 4,80 M amostras).
+
+### Pendente de VALIDAÇÃO MANUAL (dois computadores físicos, redes diferentes)
+Conexão pela internet, controle remoto, relay, chat de texto, transferência de arquivos e
+**voz audível nos dois sentidos** (incluindo microfone desligado/ligado, encerrar/reiniciar
+chamada e reconexão). Roteiro: `TESTE-DOIS-COMPUTADORES.md`.
