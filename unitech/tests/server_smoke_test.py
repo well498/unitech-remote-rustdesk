@@ -11,6 +11,7 @@ Requisitos: pip install protobuf grpcio-tools
 """
 import os
 import socket
+import time
 import struct
 import subprocess
 import sys
@@ -171,6 +172,32 @@ def main():
         except ConnectionResetError:
             kept_open = False
         check("8. Relay aceita a chave correta do servidor", kept_open)
+
+    # Sessão completa pelo relay: dois lados com o mesmo uuid são pareados pelo HBBR e os dados
+    # passam nos dois sentidos (é o caminho usado quando a conexão direta P2P não é possível).
+    sid = str(uuid.uuid4())
+    def relay_side():
+        t = socket.create_connection((host, 21117), timeout=8)
+        m = pb.RendezvousMessage()
+        m.request_relay.uuid = sid
+        m.request_relay.licence_key = key
+        t.sendall(frame(m.SerializeToString()))
+        return t
+    paired = False
+    try:
+        a = relay_side()
+        time.sleep(1)
+        b = relay_side()
+        time.sleep(1)
+        a.sendall(frame(b"unitech-relay-a-para-b"))
+        got_b = read_frame(b)
+        b.sendall(frame(b"unitech-relay-b-para-a"))
+        got_a = read_frame(a)
+        paired = got_b == b"unitech-relay-a-para-b" and got_a == b"unitech-relay-b-para-a"
+        a.close(); b.close()
+    except Exception as e:  # noqa: BLE001
+        print(f"    relay: {e}")
+    check("9. Sessão via relay: dados nos dois sentidos", paired)
 
     udp.close()
     failed = [n for n, ok, _ in results if not ok]

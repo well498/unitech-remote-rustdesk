@@ -31,9 +31,10 @@ jobs:
         env:
           HOST: ${{ inputs.host }}
         run: |
-          for p in 22 80 443 21115 21116 21117; do
+          for p in 22 80 443 21115 21116 21117 21118 21119; do
             if timeout 6 bash -c "</dev/tcp/$HOST/$p" 2>/dev/null; then echo "TCP $p: ABERTA"; else echo "TCP $p: fechada/filtrada"; fi
           done | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "(21118 e 21119 devem permanecer fechadas)" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Server protocol test over the internet
         if: ${{ inputs.key != '' }}
