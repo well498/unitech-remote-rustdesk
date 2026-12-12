@@ -19,7 +19,29 @@ Arquivos:
   UNITECH-Remote-Licencas.zip            AGPL-3.0, avisos e licenças de terceiros
   SHA256SUMS.txt                         hashes SHA-256
 
-Esta versão não traz servidor pré-configurado: informe o Servidor de ID e a Key em
-Configurações > Rede (ou use o procedimento em unitech/docs/TESTE-DOIS-COMPUTADORES.md).
+Servidor: esta versão já vem configurada com o servidor UNITECH (189.24.32.140) e a sua chave
+pública. Não é preciso configurar nada em Configurações > Rede.
+
+INSTALAÇÃO RÁPIDA
+  1. Confira o SHA-256 (acima).
+  2. Instalado (recomendado para o computador do cliente e para acesso sem acompanhamento):
+     execute UNITECH-Remote-Setup-x64.msi e avance até concluir. O serviço "UNITECH-Remote"
+     inicia junto com o Windows.
+     Portátil (sem instalar): execute UNITECH-Remote-Portable-x64.exe.
+  3. Na tela inicial aparecem o seu ID e a senha. Informe-os somente a quem vai prestar suporte.
+  4. Para acessar outro computador: digite o ID dele, clique em Conectar e informe a senha.
+     O cliente precisa aceitar a conexão (ou ter senha permanente definida).
+
+CHAT DE VOZ — HABILITAR O MICROFONE NO WINDOWS
+  Windows 11: Configurações > Privacidade e segurança > Microfone
+  Windows 10: Configurações > Privacidade > Microfone
+    - "Acesso ao microfone": Ativado
+    - "Permitir que aplicativos acessem o microfone": Ativado
+    - "Permitir que aplicativos da área de trabalho acessem o microfone": Ativado
+  Depois feche e abra o UNITECH Remote (o Windows mantém o bloqueio até o programa ser reaberto)
+  e inicie a chamada de voz novamente.
+  O som é reproduzido no dispositivo de saída padrão do Windows (ícone de alto-falante na barra
+  de tarefas) e captado no microfone padrão: confira o volume e o dispositivo escolhido ali.
+  Se o microfone estiver bloqueado, o UNITECH Remote mostra o aviso "Microfone bloqueado".
 
 Código-fonte (AGPL-3.0): https://github.com/well498/unitech-remote-rustdesk
