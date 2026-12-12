@@ -58,14 +58,22 @@ function Find-UiaButton([string]$Pattern) {
     }
     return $null
 }
+Add-Type -Namespace W -Name M -MemberDefinition @'
+[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+'@
+[void][W.M]::SetProcessDPIAware()
 function Click-Element($e) {
     try {
         $p = $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern); $p.Invoke(); return 'invoke'
     } catch {
+        try { $e.SetFocus() } catch {}
         $r = $e.Current.BoundingRectangle
-        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]($r.X + $r.Width / 2)), ([int]($r.Y + $r.Height / 2))
-        Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -ErrorAction SilentlyContinue
-        [W.M]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80; [W.M]::mouse_event(4, 0, 0, 0, 0); return 'click'
+        $x = [int]($r.X + $r.Width / 2); $y = [int]($r.Y + $r.Height / 2)
+        [void][W.M]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 300
+        for ($k = 0; $k -lt 2; $k++) { [W.M]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80; [W.M]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 400 }
+        return "click@$x,$y"
     }
 }
 function Collect-AppLogs([string]$Tag) {
@@ -161,8 +169,14 @@ $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Window
     ForEach-Object { try { $_.Current.Name } catch {} } | Where-Object { $_ } | Select-Object -Unique -First 80 | ForEach-Object { Write-Host "  uia: $_" }
 $accept = $null
 for ($i = 0; $i -lt 10 -and -not $accept; $i++) { $accept = Find-UiaButton '^(Aceitar|Accept|Aceitar chamada)$'; if (-not $accept) { Start-Sleep 2 } }
-$how = if ($accept) { Click-Element $accept } else { 'nao-encontrado' }
-Record 'A2' 'Chamada de voz iniciada e aceita (automação)' ($(if ($accept) { 'APROVADO' } else { 'REPROVADO' })) "aceite=$how"
+$how = 'nao-encontrado'; $accepted = $false
+for ($t = 0; $t -lt 3 -and $accept; $t++) {
+    $how = Click-Element $accept; Start-Sleep 4
+    $accept = Find-UiaButton '^(Aceitar|Accept)$'
+    if (-not $accept) { $accepted = $true }
+    Write-Host "aceite tentativa $($t + 1): $how; ainda pendente=$([bool]$accept)"
+}
+Record 'A2' 'Chamada de voz iniciada e aceita (automação)' ($(if ($accepted) { 'APROVADO' } else { 'REPROVADO' })) "aceite=$how"
 Start-Sleep 25
 Shot 'a03-chamada-em-andamento'
 $during = Collect-AppLogs 'durante-chamada'
@@ -180,7 +194,7 @@ $final = Collect-AppLogs 'final'
 # --- 4. Evidências dos registros do aplicativo --------------------------------------------------
 Write-Host '--- Linhas de áudio dos registros do aplicativo ---'
 $audioLines = @(Get-ChildItem $final -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
-    Select-String -Path $_.FullName -Pattern 'audio|Audio|voice|Voice|Input device|output device|CABLE|\[audio-diag\]' -ErrorAction SilentlyContinue |
+    Select-String -Path $_.FullName -Pattern 'audio|Audio|voice|Voice|Input device|output device|CABLE|\[audio-diag\]|restart|Restart|VoiceCall|cm\.rs|ipc' -ErrorAction SilentlyContinue |
         ForEach-Object { "{0}: {1}" -f $_.Filename, $_.Line }
 })
 $audioLines | Select-Object -Last 200 | ForEach-Object { Write-Host $_ }
