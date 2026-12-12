@@ -156,10 +156,14 @@ Start-Sleep 30
 Shot 'a01-sessao-antes-da-chamada'
 $remote = Find-UiaButton "^$Id|$Id@"
 # Barra da sessão: "Chat" -> "Chamada de voz"
-$chatBtn = Find-UiaButton '^Chat$'
-if ($chatBtn) { Write-Host ("Chat: " + (Click-Element $chatBtn)) } else { Write-Host 'Chat: botão não encontrado' }
-Start-Sleep 3
-$voiceItem = Find-UiaButton '^(Chamada de voz|Voice call)$'
+$voiceItem = $null
+for ($t = 0; $t -lt 6 -and -not $voiceItem; $t++) {
+    $chatBtn = $null
+    for ($k = 0; $k -lt 10 -and -not $chatBtn; $k++) { $chatBtn = Find-UiaButton '^Chat$'; if (-not $chatBtn) { Start-Sleep 3 } }
+    if ($chatBtn) { Write-Host ("Chat: " + (Click-Element $chatBtn)) } else { Write-Host 'Chat: botão não encontrado' }
+    Start-Sleep 3
+    $voiceItem = Find-UiaButton '^(Chamada de voz|Voice call)$'
+}
 if ($voiceItem) { Write-Host ("Chamada de voz: " + (Click-Element $voiceItem)) } else { Write-Host 'Chamada de voz: item não encontrado' }
 Start-Sleep 8
 Shot 'a02-pedido-de-chamada'
