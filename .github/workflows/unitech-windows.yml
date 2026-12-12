@@ -361,6 +361,50 @@ jobs:
           name: unitech-remote-testes-windows
           path: ./e2e
 
+  e2e-audio-windows:
+    name: Chat de voz - reprodução com áudio virtual (Windows)
+    needs: [build-windows-x64]
+    if: ${{ !cancelled() && (needs.build-windows-x64.result == 'success' || inputs.reuse-run-id) }}
+    runs-on: windows-2022
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Download distributables
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: unitech-remote-windows-x64-dist
+          path: ./dist
+          run-id: ${{ inputs.reuse-run-id || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: stable
+
+      - name: Build homologation server (hbbs/hbbr for Windows)
+        working-directory: server
+        run: cargo build --release --locked --bin hbbs --bin hbbr
+
+      - name: Run voice chat reproduction
+        shell: powershell
+        run: |
+          .\unitech\ci\e2e-audio-windows.ps1 -Dist "$PWD\dist" -ServerDir "$PWD\server\target\release" -Out "$PWD\e2e-audio"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: unitech-remote-testes-audio-windows
+          path: ./e2e-audio
+
   release:
     name: Publicar pré-release de homologação
     # Publica somente com testes de homologação aprovados e com build, servidor e verificações

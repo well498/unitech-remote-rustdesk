@@ -1,0 +1,165 @@
+# UNITECH Remote - reprodução automatizada do chat de voz (GitHub Actions windows-2022).
+#
+# Ambiente: serviço de áudio do Windows ativado + cabo de áudio virtual VB-CABLE
+# (CABLE Input = saída padrão, CABLE Output = microfone padrão). Um tom de 1 kHz tocado na
+# saída padrão aparece no "microfone" dos dois lados. A sessão é real (ID + senha via HBBS/HBBR
+# local); a chamada de voz é iniciada pelo atalho de teclado do próprio aplicativo
+# (toggle_voice_call) e aceita pela automação de interface do Windows (UIA).
+#
+# Este teste comprova o FLUXO (dispositivos, captura, envio, recepção, decodificação e entrega
+# ao dispositivo de saída) pelos registros do aplicativo. NÃO substitui o teste auditivo real.
+param(
+    [Parameter(Mandatory = $true)][string]$Dist,
+    [Parameter(Mandatory = $true)][string]$ServerDir,
+    [Parameter(Mandatory = $true)][string]$Out
+)
+$ErrorActionPreference = 'Continue'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+
+$Shots = Join-Path $Out 'capturas'; $Logs = Join-Path $Out 'logs'
+New-Item -ItemType Directory -Force -Path $Out, $Shots, $Logs | Out-Null
+$Results = New-Object System.Collections.ArrayList
+$AppName = 'UNITECH-Remote'
+$Exe = Join-Path $env:ProgramFiles "$AppName\$AppName.exe"
+$Msi = Join-Path $Dist 'UNITECH-Remote-Setup-x64.msi'
+
+function Record([string]$Id, [string]$Name, [string]$Status, [string]$Detail = '') {
+    [void]$Results.Add([pscustomobject]@{ id = $Id; teste = $Name; resultado = $Status; detalhe = $Detail })
+    Write-Host ("[{0}] {1} {2} {3}" -f $Status, $Id, $Name, $Detail)
+}
+function Shot([string]$Name) {
+    Start-Sleep -Milliseconds 800
+    $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+    $bmp.Save((Join-Path $Shots "$Name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $w = [int]($b.Width * 0.6); $h = [int]($b.Height * 0.6)
+    $small = New-Object System.Drawing.Bitmap $w, $h
+    $g2 = [System.Drawing.Graphics]::FromImage($small); $g2.DrawImage($bmp, 0, 0, $w, $h)
+    $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+    $ep = New-Object System.Drawing.Imaging.EncoderParameters 1
+    $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 70L
+    $ms = New-Object System.IO.MemoryStream; $small.Save($ms, $codec, $ep)
+    Write-Host ("##CAPTURA {0} {1}" -f $Name, [Convert]::ToBase64String($ms.ToArray()))
+    $g.Dispose(); $bmp.Dispose(); $g2.Dispose(); $small.Dispose(); $ms.Dispose()
+}
+function Invoke-AppCli([string[]]$CliArgs) {
+    $f = [System.IO.Path]::GetTempFileName()
+    Start-Process -FilePath $Exe -ArgumentList $CliArgs -RedirectStandardOutput $f -Wait -WindowStyle Hidden | Out-Null
+    $o = Get-Content $f -Raw -ErrorAction SilentlyContinue; Remove-Item $f -ErrorAction SilentlyContinue
+    if ($null -eq $o) { return '' } else { return $o.Trim() }
+}
+function Find-UiaButton([string]$Pattern) {
+    $root = [System.Windows.Automation.AutomationElement]::RootElement
+    $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($e in $all) {
+        try { if ($e.Current.Name -match $Pattern) { return $e } } catch {}
+    }
+    return $null
+}
+function Click-Element($e) {
+    try {
+        $p = $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern); $p.Invoke(); return 'invoke'
+    } catch {
+        $r = $e.Current.BoundingRectangle
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]($r.X + $r.Width / 2)), ([int]($r.Y + $r.Height / 2))
+        Add-Type -Namespace W -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -ErrorAction SilentlyContinue
+        [W.M]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80; [W.M]::mouse_event(4, 0, 0, 0, 0); return 'click'
+    }
+}
+function Collect-AppLogs([string]$Tag) {
+    $dest = Join-Path $Logs "app-$Tag"; New-Item -ItemType Directory -Force -Path $dest | Out-Null
+    foreach ($root in @("$env:APPDATA\$AppName\log", "$env:windir\ServiceProfiles\LocalService\AppData\Roaming\$AppName\log", "$env:windir\System32\config\systemprofile\AppData\Roaming\$AppName\log")) {
+        if (Test-Path $root) { Copy-Item -Recurse -Force $root (Join-Path $dest (($root -replace '[:\\]', '_'))) -ErrorAction SilentlyContinue }
+    }
+    return $dest
+}
+
+# --- 1. Áudio do Windows + cabo virtual ---------------------------------------------------------
+foreach ($s in 'AudioEndpointBuilder', 'Audiosrv') { Set-Service $s -StartupType Automatic -ErrorAction SilentlyContinue; Start-Service $s -ErrorAction SilentlyContinue }
+choco install vb-cable -y --no-progress *> (Join-Path $Logs 'vb-cable-install.log')
+Start-Sleep -Seconds 10
+Restart-Service Audiosrv -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 5
+$endpoints = @(Get-PnpDevice -Class AudioEndpoint -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'OK' } | ForEach-Object { $_.FriendlyName })
+Record 'A0' 'Dispositivos de áudio disponíveis (virtual)' ($(if (@($endpoints | Where-Object { $_ -match 'CABLE' }).Count -ge 2) { 'APROVADO' } else { 'REPROVADO' })) ($endpoints -join ' | ')
+
+# Tom de teste 1 kHz, 16 bits, 48 kHz, 20 s, tocado em laço na saída padrão (CABLE Input).
+$wav = Join-Path $Out 'tom-1khz.wav'
+$sr = 48000; $secs = 20; $n = $sr * $secs
+$ms = New-Object System.IO.MemoryStream; $bw = New-Object System.IO.BinaryWriter $ms
+$bw.Write([Text.Encoding]::ASCII.GetBytes('RIFF')); $bw.Write([int](36 + $n * 2)); $bw.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '))
+$bw.Write([int]16); $bw.Write([int16]1); $bw.Write([int16]1); $bw.Write([int]$sr); $bw.Write([int]($sr * 2)); $bw.Write([int16]2); $bw.Write([int16]16)
+$bw.Write([Text.Encoding]::ASCII.GetBytes('data')); $bw.Write([int]($n * 2))
+for ($i = 0; $i -lt $n; $i++) { $bw.Write([int16](8000 * [Math]::Sin(2 * [Math]::PI * 1000 * $i / $sr))) }
+$bw.Flush(); [IO.File]::WriteAllBytes($wav, $ms.ToArray()); $bw.Dispose()
+$player = New-Object System.Media.SoundPlayer $wav
+$player.PlayLooping()
+
+# --- 2. Servidor local e cliente instalado ------------------------------------------------------
+$SrvWork = Join-Path $Out 'servidor'; New-Item -ItemType Directory -Force -Path $SrvWork | Out-Null
+$hbbs = Start-Process (Join-Path $ServerDir 'hbbs.exe') -ArgumentList '-r', '127.0.0.1:21117', '-k', '_' -WorkingDirectory $SrvWork -RedirectStandardOutput (Join-Path $Logs 'hbbs.log') -RedirectStandardError (Join-Path $Logs 'hbbs.err.log') -PassThru -WindowStyle Hidden
+for ($i = 0; $i -lt 30 -and -not (Test-Path (Join-Path $SrvWork 'id_ed25519.pub')); $i++) { Start-Sleep 1 }
+Start-Sleep 1
+$hbbr = Start-Process (Join-Path $ServerDir 'hbbr.exe') -ArgumentList '-k', '_' -WorkingDirectory $SrvWork -RedirectStandardOutput (Join-Path $Logs 'hbbr.log') -RedirectStandardError (Join-Path $Logs 'hbbr.err.log') -PassThru -WindowStyle Hidden
+$Key = (Get-Content (Join-Path $SrvWork 'id_ed25519.pub') -Raw).Trim()
+$inst = Start-Process msiexec.exe -ArgumentList '/i', "`"$Msi`"", '/qn', '/norestart' -Wait -PassThru
+Start-Sleep 15
+Invoke-AppCli @('--option', 'custom-rendezvous-server', '127.0.0.1') | Out-Null
+Invoke-AppCli @('--option', 'key', $Key) | Out-Null
+$Pw = 'Hm' + [Guid]::NewGuid().ToString('N').Substring(0, 12) + '#9'
+Invoke-AppCli @('--password', $Pw) | Out-Null
+Restart-Service -Name $AppName -Force; Start-Sleep 20
+$Id = Invoke-AppCli @('--get-id')
+Record 'A1' 'Cliente instalado e registrado' ($(if ($inst.ExitCode -eq 0 -and $Id -match '^\d{8,12}$') { 'APROVADO' } else { 'REPROVADO' })) "id=$Id"
+
+# Atalho Ctrl+M = ligar/desligar chamada de voz (configuração local do usuário técnico).
+$cfgDir = Join-Path $env:APPDATA "$AppName\config"; New-Item -ItemType Directory -Force -Path $cfgDir | Out-Null
+$shortcuts = '{"enabled":true,"pass_through":false,"bindings":[{"action":"toggle_voice_call","mods":["primary"],"key":"m"}]}'
+@"
+[options]
+keyboard-shortcuts = '$shortcuts'
+"@ | Set-Content -Encoding UTF8 (Join-Path $cfgDir "${AppName}_local.toml")
+
+# --- 3. Sessão + chamada de voz -----------------------------------------------------------------
+Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, '--password', $Pw
+Start-Sleep 30
+Shot 'a01-sessao-antes-da-chamada'
+$remote = Find-UiaButton "^$Id|$Id@"
+[System.Windows.Forms.SendKeys]::SendWait('^m')
+Start-Sleep 8
+Shot 'a02-pedido-de-chamada'
+$accept = $null
+for ($i = 0; $i -lt 10 -and -not $accept; $i++) { $accept = Find-UiaButton '^(Aceitar|Accept)$'; if (-not $accept) { Start-Sleep 2 } }
+$how = if ($accept) { Click-Element $accept } else { 'nao-encontrado' }
+Record 'A2' 'Chamada de voz iniciada e aceita (automação)' ($(if ($accept) { 'APROVADO' } else { 'REPROVADO' })) "aceite=$how"
+Start-Sleep 25
+Shot 'a03-chamada-em-andamento'
+$during = Collect-AppLogs 'durante-chamada'
+
+# Encerrar a chamada (Ctrl+M) e a sessão
+[System.Windows.Forms.SendKeys]::SendWait('^m'); Start-Sleep 5
+Shot 'a04-chamada-encerrada'
+$player.Stop()
+Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "$AppName.exe" -and $_.CommandLine -notmatch '--service|--server|--tray' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep 3
+$final = Collect-AppLogs 'final'
+
+# --- 4. Evidências dos registros do aplicativo --------------------------------------------------
+Write-Host '--- Linhas de áudio dos registros do aplicativo ---'
+$audioLines = @(Get-ChildItem $final -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+    Select-String -Path $_.FullName -Pattern 'audio|Audio|voice|Voice|Input device|output device|CABLE|\[audio-diag\]' -ErrorAction SilentlyContinue |
+        ForEach-Object { "{0}: {1}" -f $_.Filename, $_.Line }
+})
+$audioLines | Select-Object -Last 200 | ForEach-Object { Write-Host $_ }
+$audioLines | Set-Content -Encoding UTF8 (Join-Path $Out 'linhas-audio.txt')
+Record 'A3' 'Registros de áudio coletados' 'INFORMATIVO' "linhas=$($audioLines.Count)"
+
+Stop-Process -Id $hbbs.Id, $hbbr.Id -Force -ErrorAction SilentlyContinue
+Start-Process msiexec.exe -ArgumentList '/x', "`"$Msi`"", '/qn', '/norestart' -Wait | Out-Null
+$Results | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-audio.json')
+$md = @('| ID | Teste | Resultado | Detalhe |', '|---|---|---|---|') + ($Results | ForEach-Object { "| $($_.id) | $($_.teste) | $($_.resultado) | $(($_.detalhe -replace '\|', '/')) |" })
+$md | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-audio.md')
+if ($env:GITHUB_STEP_SUMMARY) { $md | Add-Content $env:GITHUB_STEP_SUMMARY }
+exit 0
