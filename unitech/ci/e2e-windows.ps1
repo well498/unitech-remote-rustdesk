@@ -144,6 +144,15 @@ $meta = (Get-Item $Exe).VersionInfo
 Check 'T02b' 'Metadados do executável instalado' ($meta.ProductName -eq 'UNITECH Remote' -and $meta.CompanyName -eq 'UNITECH BRASIL') "produto='$($meta.ProductName)' empresa='$($meta.CompanyName)' descricao='$($meta.FileDescription)' versao=$($meta.ProductVersion)"
 
 # --- 3. Configuração do servidor, ID e senha permanente ---------------------------------------------
+# Servidor UNITECH embutido: o app instalado já vem apontando para a VPS, sem configuração manual.
+$defCfg = Join-Path $RepoRoot 'unitech/config/servidor-padrao.env'
+$expSrv = ''; $expKey = ''
+if (Test-Path $defCfg) {
+    foreach ($l in Get-Content $defCfg) { if ($l -match '^UNITECH_ID_SERVER=(.+)$') { $expSrv = $Matches[1].Trim() }; if ($l -match '^UNITECH_RS_PUB_KEY=(.+)$') { $expKey = $Matches[1].Trim() } }
+}
+$s0 = Invoke-AppCli @('--option', 'custom-rendezvous-server')
+$k0 = Invoke-AppCli @('--option', 'key')
+Check 'C0' 'Servidor e chave pública UNITECH configurados automaticamente (sem configuração manual)' ($expSrv -and $s0 -match [regex]::Escape($expSrv) -and $k0 -match [regex]::Escape($expKey)) "servidor='$s0' chave='$k0' esperado='$expSrv'"
 $o1 = Invoke-AppCli @('--option', 'custom-rendezvous-server', '127.0.0.1')
 $o2 = Invoke-AppCli @('--option', 'key', $Key)
 $Pw = 'Hm' + [Guid]::NewGuid().ToString('N').Substring(0, 12) + '#9'
@@ -265,9 +274,14 @@ if (Test-Path (Join-Path $Logs 'tcp.csv')) {
     $tcp = Get-Content (Join-Path $Logs 'tcp.csv') | ForEach-Object { $a = $_.Split(','); $a[1] + ':' + $a[2] } | Sort-Object -Unique
 }
 $tcp | Set-Content (Join-Path $Out 'auditoria-tcp.txt')
-$external = @($tcp | Where-Object { $_ -notmatch '^(127\.|0\.0\.0\.0|::1|::|' + [regex]::Escape($LanIp) + ')' })
+# O servidor UNITECH padrão (unitech/config/servidor-padrao.env) é nosso, não é terceiro.
+$ownServer = ''
+$cfgFile = Join-Path $RepoRoot 'unitech/config/servidor-padrao.env'
+if (Test-Path $cfgFile) { $l = Select-String -Path $cfgFile -Pattern '^UNITECH_ID_SERVER=(.+)$' | Select-Object -First 1; if ($l) { $ownServer = $l.Matches[0].Groups[1].Value.Trim() } }
+$allowed = '^(127\.|0\.0\.0\.0|::1|::|' + [regex]::Escape($LanIp) + $(if ($ownServer) { '|' + [regex]::Escape($ownServer) + ':' } else { '' }) + ')'
+$external = @($tcp | Where-Object { $_ -notmatch $allowed })
 $dnsNames = @($dns | ForEach-Object { $_.nome } | Sort-Object -Unique)
-Check 'R1' 'Aplicativo sem conexões TCP fora do servidor de homologação' ($external.Count -eq 0) ("destinos: " + ($tcp -join ' '))
+Check 'R1' 'Aplicativo sem conexões TCP fora do servidor de homologação e do servidor UNITECH' ($external.Count -eq 0) ("destinos: " + ($tcp -join ' '))
 Record 'R2' 'Consultas DNS feitas pelo aplicativo' 'INFORMATIVO' ("nomes: " + $(if ($dnsNames.Count) { $dnsNames -join ' ' } else { '(nenhum)' }))
 
 Stop-Process -Id $hbbs.Id, $hbbr.Id -Force -ErrorAction SilentlyContinue

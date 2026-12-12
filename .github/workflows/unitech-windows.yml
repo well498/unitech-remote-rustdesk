@@ -413,11 +413,11 @@ jobs:
     # Publica somente com testes de homologação aprovados e com build, servidor e verificações
     # aprovados (nesta execução ou na execução reaproveitada, conferida abaixo).
     if: >-
-      ${{ !cancelled() && needs.e2e-windows.result == 'success' &&
+      ${{ !cancelled() && needs.e2e-windows.result == 'success' && needs.e2e-audio-windows.result == 'success' &&
           (startsWith(github.ref, 'refs/tags/v') || inputs.publish-tag) &&
           (inputs.reuse-run-id || (needs.build-windows-x64.result == 'success' &&
            needs.server.result == 'success' && needs.checks-linux.result == 'success')) }}
-    needs: [build-windows-x64, server, checks-linux, e2e-windows]
+    needs: [build-windows-x64, server, checks-linux, e2e-windows, e2e-audio-windows]
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -438,7 +438,7 @@ jobs:
           read -r sha concl <<< "$(gh api repos/${{ github.repository }}/actions/runs/$REUSE --jq '.head_sha + " " + .conclusion')"
           echo "Execução reaproveitada: $REUSE commit=$sha conclusão=$concl"
           [ "$concl" = "success" ] || { echo "A execução reaproveitada não foi aprovada."; exit 1; }
-          changed=$(git diff --name-only "$sha" "$GITHUB_SHA" | grep -Ev '^(\.github/|unitech/docs/)|\.md$' || true)
+          changed=$(git diff --name-only "$sha" "$GITHUB_SHA" | grep -Ev '^(\.github/|unitech/docs/|unitech/ci/|unitech/tests/|unitech/legal/LEIA-ME)|\.md$' || true)
           if [ -n "$changed" ]; then echo "O código mudou desde o build reaproveitado:"; echo "$changed"; exit 1; fi
 
       - name: Download artifacts
@@ -459,6 +459,12 @@ jobs:
           name: unitech-remote-testes-windows
           path: ./artifacts/unitech-remote-testes-windows
 
+      - name: Download this run's voice chat results
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: unitech-remote-testes-audio-windows
+          path: ./artifacts/unitech-remote-testes-audio-windows-atual
+
       - name: Assemble release
         run: |
           mkdir -p release
@@ -466,6 +472,7 @@ jobs:
           cp artifacts/unitech-remote-windows-x64-dist/UNITECH-Remote-Setup-x64.msi release/
           cp artifacts/unitech-remote-server-*/*.tar.gz release/
           (cd artifacts/unitech-remote-testes-windows && zip -qr ../../release/UNITECH-Remote-Testes-Windows.zip .)
+          (cd artifacts/unitech-remote-testes-audio-windows-atual && zip -qr ../../release/UNITECH-Remote-Testes-Chat-de-Voz.zip .)
           mkdir -p lic && cp -r artifacts/unitech-remote-windows-x64-dist/licencas/* lic/ && cp -r artifacts/unitech-checks-linux/licencas/* lic/ 2>/dev/null || true
           cp LICENCE lic/LICENCA-AGPL-3.0.txt && cp unitech/legal/NOTICE.md lic/
           (cd lic && zip -qr ../release/UNITECH-Remote-Licencas.zip .)

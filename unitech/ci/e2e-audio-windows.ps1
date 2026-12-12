@@ -283,4 +283,6 @@ $Results | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $Out 
 $md = @('| ID | Teste | Resultado | Detalhe |', '|---|---|---|---|') + ($Results | ForEach-Object { "| $($_.id) | $($_.teste) | $($_.resultado) | $(($_.detalhe -replace '\|', '/')) |" })
 $md | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-audio.md')
 if ($env:GITHUB_STEP_SUMMARY) { $md | Add-Content $env:GITHUB_STEP_SUMMARY }
+$failed = @($Results | Where-Object { $_.resultado -eq 'REPROVADO' })
+if ($failed.Count -gt 0) { Write-Host "REPROVADOS: $(($failed | ForEach-Object { $_.id }) -join ', ')"; exit 1 }
 exit 0
