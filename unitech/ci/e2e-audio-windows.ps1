@@ -151,6 +151,24 @@ keyboard-shortcuts = '$shortcuts'
 "@ | Set-Content -Encoding UTF8 (Join-Path $cfgDir "${AppName}_local.toml")
 
 # --- 3. Sessão + chamada de voz -----------------------------------------------------------------
+# --- Privacidade do microfone do Windows (evidência + modo de teste) ---------------------------------
+$micKeys = @(
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone',
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged',
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone',
+    'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy')
+function Show-MicPrivacy([string]$Label) {
+    foreach ($k in $micKeys) {
+        $v = try { (Get-ItemProperty -Path $k -ErrorAction Stop | Select-Object Value, LetAppsAccessMicrophone | ConvertTo-Json -Compress) } catch { '(ausente)' }
+        Write-Host "privacidade-microfone[$Label] $k = $v"
+    }
+}
+Show-MicPrivacy 'antes'
+$MicMode = if ($env:UNITECH_MIC_PRIVACY) { $env:UNITECH_MIC_PRIVACY } else { 'Allow' }
+if ($MicMode -ne 'keep') {
+    foreach ($k in $micKeys[0..1]) { New-Item -Path $k -Force | Out-Null; Set-ItemProperty -Path $k -Name Value -Value $MicMode }
+    Show-MicPrivacy 'depois'
+}
 Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, '--password', $Pw
 Start-Sleep 30
 Shot 'a01-sessao-antes-da-chamada'
