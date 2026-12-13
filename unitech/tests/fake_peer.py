@@ -30,12 +30,31 @@ def main():
         m.register_peer.serial = 0
         udp.sendto(m.SerializeToString(), (host, 21116))
 
-    register()
-    m = pb.RendezvousMessage()
-    m.register_pk.id = peer_id
-    m.register_pk.uuid = uuid.uuid4().bytes
-    m.register_pk.pk = os.urandom(32)
-    udp.sendto(m.SerializeToString(), (host, 21116))
+    # registra e só segue com ID + chave do dispositivo confirmados pelo servidor
+    ok = False
+    for _ in range(10):
+        register()
+        try:
+            r = pb.RendezvousMessage.FromString(udp.recv(4096))
+        except (socket.timeout, OSError):
+            continue
+        if r.WhichOneof("union") != "register_peer_response":
+            continue
+        m = pb.RendezvousMessage()
+        m.register_pk.id = peer_id
+        m.register_pk.uuid = uuid.uuid4().bytes
+        m.register_pk.pk = os.urandom(32)
+        udp.sendto(m.SerializeToString(), (host, 21116))
+        try:
+            r = pb.RendezvousMessage.FromString(udp.recv(4096))
+        except (socket.timeout, OSError):
+            continue
+        if r.WhichOneof("union") == "register_pk_response" and r.register_pk_response.result == 0:
+            ok = True
+            break
+    if not ok:
+        print("falha ao registrar o dispositivo simulado", flush=True)
+        sys.exit(1)
     open(id_file, "w").write(peer_id)
     print(f"dispositivo simulado online: {peer_id}", flush=True)
     end, last = time.time() + secs, 0.0

@@ -28,7 +28,11 @@ on:
         type: string
         default: ""
       android-run-id:
-        description: "Incluir na pré-release os APKs e testes desta execução do workflow Android (ID)"
+        description: "Incluir na pré-release os APKs desta execução do workflow Android (ID)"
+        type: string
+        default: ""
+      android-test-run-id:
+        description: "Execução de testes Android que reaproveitou esses APKs (ID; vazio = a própria execução dos APKs)"
         type: string
         default: ""
   push:
@@ -508,19 +512,39 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AR: ${{ inputs.android-run-id }}
         run: |
-          read -r sha concl <<< "$(gh api repos/${{ github.repository }}/actions/runs/$AR --jq '.head_sha + " " + .conclusion')"
-          echo "Android: execução $AR commit=$sha conclusão=$concl"
-          [ "$concl" = "success" ] || { echo "Execução Android não aprovada."; exit 1; }
+          sha=$(gh api repos/${{ github.repository }}/actions/runs/$AR --jq '.head_sha')
+          apks=$(gh api "repos/${{ github.repository }}/actions/runs/$AR/jobs?per_page=100" --jq '[.jobs[] | select(.name | startswith("APK ")) | .conclusion] | join(" ")')
+          echo "Android: APKs da execução $AR commit=$sha jobs=$apks"
+          [ $(echo $apks | wc -w) -ge 4 ] || { echo "Jobs de APK não encontrados."; exit 1; }
+          for c in $apks; do [ "$c" = "success" ] || { echo "Build Android não aprovado."; exit 1; }; done
+          TR="${{ inputs.android-test-run-id }}"; TR=${TR:-$AR}
+          tests=$(gh api "repos/${{ github.repository }}/actions/runs/$TR/jobs?per_page=100" --jq '[.jobs[] | select(.name | test("emulador")) | .conclusion] | join(" ")')
+          echo "Android: testes da execução $TR: $tests"
+          [ "$tests" = "success" ] || { echo "Testes Android não aprovados."; exit 1; }
+          if [ "$TR" != "$AR" ]; then
+            reused=$(gh api repos/${{ github.repository }}/actions/runs/$TR --jq '.display_title' || true)
+            echo "Execução de testes: $reused"
+          fi
+          echo "ANDROID_TEST_RUN=$TR" >> $GITHUB_ENV
           changed=$(git diff --name-only "$sha" "$GITHUB_SHA" | grep -Ev '^(\.github/|unitech/docs/|unitech/ci/|unitech/tests/|unitech/legal/LEIA-ME)|\.md$' || true)
           if [ -n "$changed" ]; then echo "O código mudou desde o build Android:"; echo "$changed"; exit 1; fi
 
-      - name: Download Android artifacts
+      - name: Download Android APKs
         if: ${{ inputs.android-run-id }}
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          pattern: unitech-remote-suporte-*
+          pattern: unitech-remote-suporte-android-*
           path: ./artifacts-android
           run-id: ${{ inputs.android-run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Download Android test results
+        if: ${{ inputs.android-run-id }}
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: unitech-remote-suporte-testes-android
+          path: ./artifacts-android/unitech-remote-suporte-testes-android
+          run-id: ${{ env.ANDROID_TEST_RUN }}
           github-token: ${{ github.token }}
 
       - name: Download this run's upgrade results
