@@ -289,7 +289,9 @@ $tcp | Set-Content (Join-Path $Out 'auditoria-tcp.txt')
 $ownServer = ''
 $cfgFile = Join-Path $RepoRoot 'unitech/config/servidor-padrao.env'
 if (Test-Path $cfgFile) { $l = Select-String -Path $cfgFile -Pattern '^UNITECH_ID_SERVER=(.+)$' | Select-Object -First 1; if ($l) { $ownServer = $l.Matches[0].Groups[1].Value.Trim() } }
-$allowed = '^(127\.|0\.0\.0\.0|::1|::|' + [regex]::Escape($LanIp) + $(if ($ownServer) { '|' + [regex]::Escape($ownServer) + ':' } else { '' }) + ')'
+$ownAddrs = @()
+if ($ownServer) { $ownAddrs = @($ownServer) + @(try { [System.Net.Dns]::GetHostAddresses($ownServer) | ForEach-Object { $_.IPAddressToString } } catch { @() }) }
+$allowed = '^(127\.|0\.0\.0\.0|::1|::|' + [regex]::Escape($LanIp) + (($ownAddrs | ForEach-Object { '|' + [regex]::Escape($_) + ':' }) -join '') + ')'
 $external = @($tcp | Where-Object { $_ -notmatch $allowed })
 $dnsNames = @($dns | ForEach-Object { $_.nome } | Sort-Object -Unique)
 Check 'R1' 'Aplicativo sem conexões TCP fora do servidor de homologação e do servidor UNITECH' ($external.Count -eq 0) ("destinos: " + ($tcp -join ' '))

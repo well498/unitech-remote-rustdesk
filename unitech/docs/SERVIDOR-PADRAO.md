@@ -34,3 +34,18 @@ Windows); a política também pode ser distribuída por GPO.
   outro programa. A proteção é contra usuários comuns e alterações acidentais.
 - A segurança real está no servidor: chave obrigatória (clientes com chave errada são recusados),
   ID + senha/aceite em cada computador e criptografia ponta a ponta do RustDesk.
+
+## Proxy corporativo (hospitais e clínicas) — somente administrador
+Na mesma chave de política, valores opcionais (usa o proxy nativo do RustDesk, SOCKS5 ou HTTP):
+```
+reg add "HKLM\SOFTWARE\Policies\UNITECH BRASIL\UNITECH Remote" /v ProxyUrl /t REG_SZ /d socks5://proxy.hospital.local:1080 /f
+reg add "HKLM\SOFTWARE\Policies\UNITECH BRASIL\UNITECH Remote" /v ProxyUsername /t REG_SZ /d usuario /f
+reg add "HKLM\SOFTWARE\Policies\UNITECH BRASIL\UNITECH Remote" /v ProxyPassword /t REG_SZ /d senha /f
+```
+Reinicie o serviço `UNITECH-Remote` e reabra o aplicativo. Atenção: valores em
+`HKLM\SOFTWARE\Policies` podem ser **lidos** por usuários do computador; prefira proxy sem senha
+ou com conta de uso restrito. Nenhum proxy vai embutido no executável.
+
+## Servidor em produção
+`remote.unitechmedical.com.br` (registro A → 189.24.32.140, TTL 300). Clientes 0.1.1-alpha,
+configurados pelo IP, continuam funcionando: mesmo servidor e mesma chave.

@@ -21,6 +21,7 @@ pub fn apply_builtin_config() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         fill(&config::OVERWRITE_SETTINGS, &server_settings());
+        fill(&config::OVERWRITE_SETTINGS, &admin_policy_proxy());
         fill(&config::OVERWRITE_SETTINGS, &overwrite_settings());
         fill(&config::DEFAULT_LOCAL_SETTINGS, &default_local_settings());
         fill(&config::BUILTIN_SETTINGS, &builtin_settings());
@@ -96,6 +97,39 @@ fn admin_policy_server() -> Option<ServerConfig> {
 #[cfg(not(windows))]
 fn admin_policy_server() -> Option<ServerConfig> {
     None
+}
+
+/// Corporate proxy (e.g. hospital networks) set by an administrator in the same policy key:
+/// `ProxyUrl` (`socks5://host:port` or `http://host:port`), optional `ProxyUsername`/`ProxyPassword`.
+/// Uses RustDesk's own overwrite proxy settings; nothing is built into the executable.
+#[cfg(windows)]
+fn admin_policy_proxy() -> Vec<(&'static str, String)> {
+    use winreg::{enums::HKEY_LOCAL_MACHINE, RegKey};
+    let Ok(key) = RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey("SOFTWARE\\Policies\\UNITECH BRASIL\\UNITECH Remote")
+    else {
+        return Vec::new();
+    };
+    let get = |name: &str| -> String {
+        key.get_value::<String, _>(name)
+            .unwrap_or_default()
+            .trim()
+            .to_owned()
+    };
+    let url = get("ProxyUrl");
+    if url.is_empty() {
+        return Vec::new();
+    }
+    vec![
+        ("proxy-url", url),
+        ("proxy-username", get("ProxyUsername")),
+        ("proxy-password", get("ProxyPassword")),
+    ]
+}
+
+#[cfg(not(windows))]
+fn admin_policy_proxy() -> Vec<(&'static str, String)> {
+    Vec::new()
 }
 
 fn server_settings() -> Vec<(&'static str, String)> {
