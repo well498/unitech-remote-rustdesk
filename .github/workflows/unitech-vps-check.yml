@@ -14,6 +14,10 @@ on:
         description: "Chave pública do servidor (id_ed25519.pub) - opcional"
         type: string
         default: ""
+      bench:
+        description: "Medição do relay: 'sessões segundos' (ex.: '4 20'); vazio = não medir"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -44,3 +48,13 @@ jobs:
         run: |
           python3 -m pip install --quiet protobuf grpcio-tools
           python3 unitech/tests/server_smoke_test.py "$HOST" "$KEY" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Relay bandwidth measurement (short, controlled)
+        if: ${{ inputs.key != '' && inputs.bench != '' }}
+        env:
+          HOST: ${{ inputs.host }}
+          KEY: ${{ inputs.key }}
+          BENCH: ${{ inputs.bench }}
+        run: |
+          read -r n secs <<< "$BENCH"
+          python3 unitech/tests/relay_bench.py "$HOST" "$KEY" "$n" "$secs" https://unitechmedical.com.br | tee -a "$GITHUB_STEP_SUMMARY"
