@@ -547,6 +547,7 @@ fn fix_cursor_mask(
 define_windows_service!(ffi_service_main, service_main);
 
 fn service_main(arguments: Vec<OsString>) {
+    crate::unitech::ensure_service_recovery();
     if let Err(e) = run_service(arguments) {
         log::error!("run_service failed: {}", e);
     }

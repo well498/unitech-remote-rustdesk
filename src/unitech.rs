@@ -211,6 +211,37 @@ fn hard_settings() -> Vec<(&'static str, String)> {
     ]
 }
 
+/// Windows service recovery (the stock install creates the service without failure actions):
+/// restart after 5 s, 10 s and 60 s, counter reset daily, also when the service stops with an
+/// error. Runs inside the service (LocalSystem), so it covers both MSI and EXE installs.
+#[cfg(windows)]
+pub fn ensure_service_recovery() {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let name = crate::get_app_name();
+    for args in [
+        vec![
+            "failure".to_owned(),
+            name.clone(),
+            "reset=".to_owned(),
+            "86400".to_owned(),
+            "actions=".to_owned(),
+            "restart/5000/restart/10000/restart/60000".to_owned(),
+        ],
+        vec!["failureflag".to_owned(), name.clone(), "1".to_owned()],
+    ] {
+        match std::process::Command::new("sc.exe")
+            .args(&args)
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+        {
+            Ok(o) if o.status.success() => {}
+            Ok(o) => hbb_common::log::warn!("UNITECH: sc {} failed: {:?}", args[0], o.status),
+            Err(e) => hbb_common::log::warn!("UNITECH: sc {} failed: {}", args[0], e),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     // These tests check the values this module produces without calling

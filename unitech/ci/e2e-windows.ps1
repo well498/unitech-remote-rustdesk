@@ -257,6 +257,22 @@ Start-Sleep -Seconds 20
 $Id2 = Invoke-AppCli @('--get-id')
 Check 'T04' 'Persistência do ID após reinício do serviço' (($Id -match '^\d{8,12}$') -and ($Id2 -eq $Id)) "antes=$Id depois=$Id2"
 
+# --- Privilégios administrativos: serviço, recuperação e processo de captura ----------------------
+$cimS = Get-CimInstance Win32_Service -Filter "Name='$AppName'"
+Check 'P1' 'Serviço com início automático executado como LocalSystem' ($cimS.StartMode -eq 'Auto' -and $cimS.StartName -eq 'LocalSystem') "inicio=$($cimS.StartMode) conta=$($cimS.StartName)"
+$qf = (& sc.exe qfailure $AppName) -join ' '
+Check 'P2' 'Recuperação automática configurada no serviço (reiniciar após falha)' ($qf -match 'RESTART') ($qf -replace '\s+', ' ')
+$srv = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "$AppName.exe" -and $_.CommandLine -match '--server' } | Select-Object -First 1
+$own = if ($srv) { (Invoke-CimMethod -InputObject $srv -MethodName GetOwner) } else { $null }
+Check 'P3' 'Processo de captura (--server) na sessão do usuário com privilégios de SYSTEM (UAC, tela segura e login)' ($srv -and $own.User -eq 'SYSTEM' -and $srv.SessionId -gt 0) "sessao=$($srv.SessionId) dono=$($own.Domain)\$($own.User)"
+$pid1 = $cimS.ProcessId
+Stop-Process -Id $pid1 -Force -ErrorAction SilentlyContinue
+$back = $null
+for ($i = 0; $i -lt 40; $i++) { Start-Sleep 2; $c = Get-CimInstance Win32_Service -Filter "Name='$AppName'"; if ($c.State -eq 'Running' -and $c.ProcessId -ne $pid1 -and $c.ProcessId -gt 0) { $back = $c; break } }
+Start-Sleep 15
+$IdAfter = Invoke-AppCli @('--get-id')
+Check 'P4' 'Serviço se recupera sozinho após falha (processo encerrado à força) e mantém o ID' ($back -and $IdAfter -eq $Id) "pid antes=$pid1 depois=$($back.ProcessId) id=$IdAfter"
+
 # --- Sobre (créditos e licença) ---------------------------------------------------------------------
 Start-Process -FilePath $Exe
 Start-Sleep -Seconds 20
