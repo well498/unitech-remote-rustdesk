@@ -153,5 +153,9 @@ grep -E "FATAL EXCEPTION|SIGSEGV|panicked" "$OUT/logcat.txt" | grep -i -E "unite
 chk A7 "Sem falhas fatais no log do Android" "$([ -s "$OUT/falhas.txt" ] && echo 0 || echo 1)" "$(head -1 "$OUT/falhas.txt")"
 
 kill $FP 2>/dev/null
+# Suíte de regressão obrigatória (unitech/docs/REGRESSAO-OBRIGATORIA.md)
+for id in A1 A1b A2 A3 A3b A4 A5 A5b A6 A7; do
+  grep -q "^| $id |" "$RES" || rec "$id" "Teste obrigatório não executado" REPROVADO ""
+done
 cat "$RES"; [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$RES" >> "$GITHUB_STEP_SUMMARY"
 exit $FAIL

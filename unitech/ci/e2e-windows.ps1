@@ -338,6 +338,11 @@ $md = @('| ID | Teste | Resultado | Detalhe |', '|---|---|---|---|')
 $md += $Results | ForEach-Object { "| $($_.id) | $($_.teste) | $($_.resultado) | $(($_.detalhe -replace '\|', '/')) |" }
 $md | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados.md')
 if ($env:GITHUB_STEP_SUMMARY) { $md | Add-Content $env:GITHUB_STEP_SUMMARY }
+# Suíte de regressão obrigatória (unitech/docs/REGRESSAO-OBRIGATORIA.md): um teste removido ou que
+# deixou de rodar reprova a execução, para nenhuma funcionalidade aprovada perder a cobertura.
+$required = @('S1', 'S2', 'T01', 'T02', 'T02b', 'T15', 'C0', 'C1', 'C2', 'T03', 'T03b', 'T04', 'T05', 'T18', 'P1', 'P2', 'P3', 'P4', 'T19', 'R1')
+$missing = @($required | Where-Object { $id = $_; -not ($Results | Where-Object { $_.id -eq $id }) })
+foreach ($m in $missing) { Record $m 'Teste obrigatório não executado' 'REPROVADO' '' }
 $failed = @($Results | Where-Object { $_.resultado -eq 'REPROVADO' })
 Write-Host "Reprovados: $($failed.Count)"
 if ($failed.Count -gt 0) { exit 1 } else { exit 0 }
