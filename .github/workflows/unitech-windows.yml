@@ -27,6 +27,10 @@ on:
         description: "Publicar pré-release com esta versão (ex.: v0.1.0-alpha) após os testes aprovados"
         type: string
         default: ""
+      android-run-id:
+        description: "Incluir na pré-release os APKs e testes desta execução do workflow Android (ID)"
+        type: string
+        default: ""
   push:
     branches: [main]
     tags: ["v*"]
@@ -498,6 +502,27 @@ jobs:
           name: unitech-remote-testes-windows
           path: ./artifacts/unitech-remote-testes-windows
 
+      - name: Android APKs and tests (approved run of the Android workflow)
+        if: ${{ inputs.android-run-id }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AR: ${{ inputs.android-run-id }}
+        run: |
+          read -r sha concl <<< "$(gh api repos/${{ github.repository }}/actions/runs/$AR --jq '.head_sha + " " + .conclusion')"
+          echo "Android: execução $AR commit=$sha conclusão=$concl"
+          [ "$concl" = "success" ] || { echo "Execução Android não aprovada."; exit 1; }
+          changed=$(git diff --name-only "$sha" "$GITHUB_SHA" | grep -Ev '^(\.github/|unitech/docs/|unitech/ci/|unitech/tests/|unitech/legal/LEIA-ME)|\.md$' || true)
+          if [ -n "$changed" ]; then echo "O código mudou desde o build Android:"; echo "$changed"; exit 1; fi
+
+      - name: Download Android artifacts
+        if: ${{ inputs.android-run-id }}
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: unitech-remote-suporte-*
+          path: ./artifacts-android
+          run-id: ${{ inputs.android-run-id }}
+          github-token: ${{ github.token }}
+
       - name: Download this run's upgrade results
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -519,6 +544,10 @@ jobs:
           (cd artifacts/unitech-remote-testes-windows && zip -qr ../../release/UNITECH-Remote-Suporte-Testes-Windows.zip .)
           (cd artifacts/unitech-remote-testes-audio-windows-atual && zip -qr ../../release/UNITECH-Remote-Suporte-Testes-Chat-de-Voz.zip .)
           (cd artifacts/unitech-remote-testes-atualizacao-windows-atual && zip -qr ../../release/UNITECH-Remote-Suporte-Testes-Atualizacao.zip .)
+          if [ -d artifacts-android ]; then
+            find artifacts-android -name 'UNITECH-Remote-Suporte-Android-*.apk' -exec cp {} release/ \;
+            [ -d artifacts-android/unitech-remote-suporte-testes-android ] && (cd artifacts-android/unitech-remote-suporte-testes-android && zip -qr ../../release/UNITECH-Remote-Suporte-Testes-Android.zip .)
+          fi
           mkdir -p lic && cp -r artifacts/unitech-remote-windows-x64-dist/licencas/* lic/ && cp -r artifacts/unitech-checks-linux/licencas/* lic/ 2>/dev/null || true
           cp LICENCE lic/LICENCA-AGPL-3.0.txt && cp unitech/legal/NOTICE.md lic/
           (cd lic && zip -qr ../release/UNITECH-Remote-Suporte-Licencas.zip .)
@@ -534,6 +563,10 @@ jobs:
             echo "**UNITECH Remote $TAG — versão de homologação (pré-release).**"
             echo
             echo "⚠️ Executáveis **NÃO ASSINADOS DIGITALMENTE**: o Windows SmartScreen e antivírus podem exibir alertas. Confira o SHA-256 antes de executar."
+            if ls release/*-TESTE.apk >/dev/null 2>&1; then
+              echo
+              echo "⚠️ APKs Android com sufixo **-TESTE** são assinados com chave de **depuração** (os segredos de assinatura da UNITECH ainda não estão cadastrados): somente para homologação, não distribuir."
+            fi
             echo
             echo "Baseado no RustDesk 1.5.4 e rustdesk-server 1.1.16 (AGPL-3.0). Código-fonte correspondente: este repositório na tag $TAG (arquivos 'Source code' abaixo)."
             echo

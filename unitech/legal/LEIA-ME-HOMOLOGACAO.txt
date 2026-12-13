@@ -15,7 +15,10 @@ Arquivos:
   UNITECH-Remote-Suporte-Setup-x64.msi           instalador (cria o serviço "UNITECH-Remote")
   UNITECH-Remote-Suporte-Server-Linux-x86-64.tar.gz  servidor HBBS+HBBR para Linux x86-64
   UNITECH-Remote-Suporte-Server-Linux-arm64.tar.gz   servidor HBBS+HBBR para Linux ARM64
-  UNITECH-Remote-Suporte-Testes-Windows.zip      resultados e capturas dos testes automatizados
+  UNITECH-Remote-Suporte-Android-arm64.apk  Android (celulares e tablets atuais, 64 bits)
+  UNITECH-Remote-Suporte-Android-arm32.apk  Android (aparelhos antigos de 32 bits)
+  UNITECH-Remote-Suporte-Android-universal.apk  Android (qualquer aparelho; arquivo maior)
+  UNITECH-Remote-Suporte-Testes-*.zip    resultados e capturas dos testes automatizados
   UNITECH-Remote-Suporte-Licencas.zip            AGPL-3.0, avisos e licenças de terceiros
   SHA256SUMS.txt                         hashes SHA-256
 
@@ -47,3 +50,14 @@ CHAT DE VOZ — HABILITAR O MICROFONE NO WINDOWS
   Se o microfone estiver bloqueado, o UNITECH Remote Suporte mostra o aviso "Microfone bloqueado".
 
 Código-fonte (AGPL-3.0): https://github.com/well498/unitech-remote-rustdesk
+
+ANDROID — INSTALAÇÃO
+  1. No celular, baixe o APK (prefira o arm64; em dúvida, use o universal).
+  2. Abra o arquivo e permita "Instalar apps desconhecidos" para o navegador/arquivos quando
+     o Android pedir (é uma permissão do próprio Android, só para esta instalação).
+  3. Abra o UNITECH Remote Suporte: o servidor já vem configurado.
+  4. Para ACESSAR um computador: digite o ID, toque na seta e informe a senha.
+  5. Para RECEBER acesso no celular: aba "Compartilhar Tela" > "Iniciar serviço" e aceite as
+     permissões de captura de tela e, para controle, de acessibilidade. O Android mostra um
+     aviso permanente enquanto o compartilhamento estiver ativo.
+  APKs com "-TESTE" no nome usam chave de depuração: somente homologação.
