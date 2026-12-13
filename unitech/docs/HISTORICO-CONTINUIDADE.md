@@ -1,0 +1,35 @@
+# Histórico de continuidade — UNITECH Remote Suporte
+
+Registro compartilhado entre ChatGPT, Claude e Wellington. Antes de retomar, ler este arquivo, conferir o HEAD da branch e as execuções do Actions. Acrescentar uma entrada por etapa com autor, data, objetivo, arquivos/commits, evidências, resultado, limitações e próxima ação. Não repetir tarefas concluídas; reexecutar testes somente quando houver alteração relevante ou necessidade de homologar o artefato final.
+
+## 13/12/2026 — transferência de continuidade Claude → ChatGPT
+
+**Responsável:** ChatGPT, a pedido de Wellington. **Branch de trabalho:** `fix/android-play-protect`. Não fazer merge em main, publicar versão estável, alterar VPS ou contratar serviços nesta etapa. Sem cliente Web.
+
+### Ponto de partida (trabalho anterior preservado)
+- Release pública para homologação interna: [v0.1.4-alpha](https://github.com/well498/unitech-remote-rustdesk/releases/tag/v0.1.4-alpha), tag 043c6f9e6ef0823aa13794aad1f1f281b90a1643. Windows [49132411567](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49132411567) e Android [49127553774](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49127553774) com sucesso.
+- Diagnóstico de áudio 0.1.5: build [49130794660](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49130794660) aprovado para fe156f0; Claude já corrigiu a distinção entre microfone padrão e dispositivo real no commit [d89e453](https://github.com/well498/unitech-remote-rustdesk/commit/d89e453d0ceb0ff9a6ccf222b0b66a1135f7929c). CI [49140636987](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49140636987) estava em execução na consulta. Não repetir a implementação desse diagnóstico.
+- Claude consolidou a suíte obrigatória e o registro físico no commit [aacb798](https://github.com/well498/unitech-remote-rustdesk/commit/aacb79835b4dd4ed9beb5a40f0bd24f464ca4026). O técnico testou v0.1.3-alpha, conforme [HOMOLOGACAO-FISICA-RESULTADOS.md](HOMOLOGACAO-FISICA-RESULTADOS.md); acesso remoto, voz, texto, transferência, copiar/colar e vídeo relatados como funcionando. Registro anterior descreve vídeo como imagem da tela; se chamada por câmera for requisito, confirmar separadamente. Áudio voltou a funcionar sem reinstalação; falha intermitente permanece sem causa raiz comprovada. Não extrapolar aprovação à v0.1.5.
+- Android: variante Suporte sem acessibilidade, variante Controle separada; assinatura definitiva, verificação de desenvolvedor e teste físico pendentes. Não contornar Play Protect.
+- VPS: domínio e hardening documentados; não confundir binário publicado com binário efetivamente implantado. Não mexer na infraestrutura.
+
+### Atividades realizadas pelo ChatGPT
+| Commit | Trabalho | Evidência / estado |
+|---|---|---|
+| [e7a4957](https://github.com/well498/unitech-remote-rustdesk/commit/e7a4957a19906b2bd5fc5578930519afa9ee7b4c) | Atualização de PENDENCIAS.md com estado atual e critérios de liberação, preservando histórico | Commit confirmado |
+| [a248344](https://github.com/well498/unitech-remote-rustdesk/commit/a24834409add5631e549b671a19ee9756aad26c9) | Corrigido gate e relatório da suíte Windows e2e-windows.ps1 | Leitura do arquivo gravado conferida |
+| [e0a2498](https://github.com/well498/unitech-remote-rustdesk/commit/e0a2498901fd9b64492614289835a2e214728ed2) | Mesma correção em e2e-audio-windows.ps1 | Leitura conferida |
+| [68f9165](https://github.com/well498/unitech-remote-rustdesk/commit/68f91654d7acba46193c16b6ccc5181a574b4bcc) | Mesma correção em e2e-upgrade-windows.ps1 | Leitura conferida |
+
+**Motivo da alteração:** o gate anterior somente falhava para REPROVADO, permitindo que um teste obrigatório INCONCLUSIVO (por exemplo T05) fosse aceito. Também registrava testes ausentes após exportar JSON/Markdown, deixando a falha fora dos artefatos. Agora: teste obrigatório ausente entra no relatório antes da exportação; resultado obrigatório diferente de APROVADO impede sucesso. T06/T17 permanecem manuais/inconclusivos permitidos no CI, não dispensados na homologação física. Nenhum teste foi removido, e não houve mudança no executável ou motor de áudio.
+
+**Validação executada:** comparação de leitura após cada gravação; revisão estática de 20 IDs obrigatórios Windows, 11 de áudio e 9 de atualização, todos com definição encontrada; gate antes da exportação e condição estrita presentes. Isso não constitui execução PowerShell ou aprovação do CI. Não alterar/afrouxar T05 apenas para obter sinal verde: se falhar, investigar evidência da sessão.
+
+### Próxima ação objetiva (ainda pendente)
+1. Conferir o resultado de 49140636987, que testa d89e453, não as mudanças posteriores. Se falhar, ler logs e corrigir somente a causa comprovada.
+2. Executar nova validação Windows e Android para HEAD atual da branch (com run-tests habilitado; sem publicar). O workflow Windows dispara automaticamente em main/tags, não neste branch; usar workflow_dispatch. O conector ChatGPT disponível nesta sessão não oferece ação de dispatch de nova execução, somente leitura e rerun de jobs existentes. Não reexecutar build antigo como se validasse HEAD novo.
+3. Conferir relatórios, inclusive T05, A7b, A8/A8b, A9 e U0–U8. Não publicar 0.1.5 até evidência de build e testes correspondentes. Não reconstruir 0.1.4 sem motivo.
+4. Solicitar somente os testes físicos pendentes (UAC, bloqueio, login, reinício, P2P/Relay em redes distintas, chamadas longas e Android real). Preservar logs. Sem testes em equipamento clínico em uso.
+5. Assinatura e distribuição oficial Android/Windows: tratar como pendências separadas; sem pagamentos ou envio de segredos por chat.
+
+**Limites atuais:** acesso GitHub confirmado; sem acesso operacional verificado à VPS/PC nesta sessão. Não houve alteração na VPS, merge em main, publicação ou pagamento. Atualizar este histórico após cada bloco de trabalho e registrar o SHA testado, não apenas a versão nominal.
