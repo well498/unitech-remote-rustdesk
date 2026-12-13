@@ -51,7 +51,7 @@ jobs:
       - name: Package
         run: |
           case "${{ matrix.target }}" in x86_64*) arch=x86-64;; aarch64*) arch=arm64;; esac
-          out=UNITECH-Remote-Server-Linux-$arch
+          out=UNITECH-Remote-Suporte-Server-Linux-$arch
           mkdir -p $out
           cp server/target/${{ matrix.target }}/release/{hbbs,hbbr,rustdesk-utils} $out/
           cp -r unitech/server/* $out/

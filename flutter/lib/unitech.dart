@@ -1,6 +1,6 @@
 // UNITECH Remote: product constants used by the UI (see src/unitech.rs for the Rust side).
-const String kUnitechProductName = 'UNITECH Remote';
-const String kUnitechVersion = '0.1.0-alpha';
+const String kUnitechProductName = 'UNITECH Remote Suporte';
+const String kUnitechVersion = '0.1.3-alpha';
 const String kUnitechSourceUrl =
     'https://github.com/well498/unitech-remote-rustdesk';
 

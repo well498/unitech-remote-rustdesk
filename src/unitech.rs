@@ -14,7 +14,10 @@
 use hbb_common::config;
 use std::collections::HashMap;
 
-pub const UNITECH_VERSION: &str = "0.1.2-alpha";
+pub const UNITECH_VERSION: &str = "0.1.3-alpha";
+/// Commercial product name shown to people. Internal identifiers (`APP_NAME` = `UNITECH-Remote`:
+/// service, folders, registry, executable, MSI upgrade code) stay unchanged for compatibility.
+pub const PRODUCT_NAME: &str = "UNITECH Remote Suporte";
 pub const UNITECH_SOURCE_URL: &str = "https://github.com/well498/unitech-remote-rustdesk";
 
 pub fn apply_builtin_config() {

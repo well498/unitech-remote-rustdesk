@@ -1,22 +1,22 @@
-UNITECH Remote - pacote de HOMOLOGAÇÃO (pré-release)
+UNITECH Remote Suporte - pacote de HOMOLOGAÇÃO (pré-release)
 
 ATENÇÃO: OS EXECUTÁVEIS DESTA VERSÃO NÃO SÃO ASSINADOS DIGITALMENTE.
-  - UNITECH-Remote-Portable-x64.exe  (não assinado)
-  - UNITECH-Remote-Setup-x64.msi     (não assinado)
+  - UNITECH-Remote-Suporte-Portable-x64.exe  (não assinado)
+  - UNITECH-Remote-Suporte-Setup-x64.msi     (não assinado)
 O Windows SmartScreen e alguns antivírus podem exibir alertas. Antes de executar, confira o
 SHA-256 com o arquivo SHA256SUMS.txt:
-  PowerShell:  Get-FileHash .\UNITECH-Remote-Setup-x64.msi -Algorithm SHA256
+  PowerShell:  Get-FileHash .\UNITECH-Remote-Suporte-Setup-x64.msi -Algorithm SHA256
   Linux:       sha256sum -c SHA256SUMS.txt
 
 Uso exclusivo em ambiente de homologação. Não instalar em equipamentos de produção.
 
 Arquivos:
-  UNITECH-Remote-Portable-x64.exe        versão portátil (também oferece "Instalar")
-  UNITECH-Remote-Setup-x64.msi           instalador (cria o serviço "UNITECH-Remote")
-  UNITECH-Remote-Server-Linux-x86-64.tar.gz  servidor HBBS+HBBR para Linux x86-64
-  UNITECH-Remote-Server-Linux-arm64.tar.gz   servidor HBBS+HBBR para Linux ARM64
-  UNITECH-Remote-Testes-Windows.zip      resultados e capturas dos testes automatizados
-  UNITECH-Remote-Licencas.zip            AGPL-3.0, avisos e licenças de terceiros
+  UNITECH-Remote-Suporte-Portable-x64.exe        versão portátil (também oferece "Instalar")
+  UNITECH-Remote-Suporte-Setup-x64.msi           instalador (cria o serviço "UNITECH-Remote")
+  UNITECH-Remote-Suporte-Server-Linux-x86-64.tar.gz  servidor HBBS+HBBR para Linux x86-64
+  UNITECH-Remote-Suporte-Server-Linux-arm64.tar.gz   servidor HBBS+HBBR para Linux ARM64
+  UNITECH-Remote-Suporte-Testes-Windows.zip      resultados e capturas dos testes automatizados
+  UNITECH-Remote-Suporte-Licencas.zip            AGPL-3.0, avisos e licenças de terceiros
   SHA256SUMS.txt                         hashes SHA-256
 
 Servidor: esta versão já vem configurada com o servidor UNITECH (remote.unitechmedical.com.br)
@@ -27,9 +27,9 @@ unitech/docs/SERVIDOR-PADRAO.md no código-fonte).
 INSTALAÇÃO RÁPIDA
   1. Confira o SHA-256 (acima).
   2. Instalado (recomendado para o computador do cliente e para acesso sem acompanhamento):
-     execute UNITECH-Remote-Setup-x64.msi e avance até concluir. O serviço "UNITECH-Remote"
+     execute UNITECH-Remote-Suporte-Setup-x64.msi e avance até concluir. O serviço "UNITECH-Remote"
      inicia junto com o Windows.
-     Portátil (sem instalar): execute UNITECH-Remote-Portable-x64.exe.
+     Portátil (sem instalar): execute UNITECH-Remote-Suporte-Portable-x64.exe.
   3. Na tela inicial aparecem o seu ID e a senha. Informe-os somente a quem vai prestar suporte.
   4. Para acessar outro computador: digite o ID dele, clique em Conectar e informe a senha.
      O cliente precisa aceitar a conexão (ou ter senha permanente definida).
@@ -40,10 +40,10 @@ CHAT DE VOZ — HABILITAR O MICROFONE NO WINDOWS
     - "Acesso ao microfone": Ativado
     - "Permitir que aplicativos acessem o microfone": Ativado
     - "Permitir que aplicativos da área de trabalho acessem o microfone": Ativado
-  Depois feche e abra o UNITECH Remote (o Windows mantém o bloqueio até o programa ser reaberto)
+  Depois feche e abra o UNITECH Remote Suporte (o Windows mantém o bloqueio até o programa ser reaberto)
   e inicie a chamada de voz novamente.
   O som é reproduzido no dispositivo de saída padrão do Windows (ícone de alto-falante na barra
   de tarefas) e captado no microfone padrão: confira o volume e o dispositivo escolhido ali.
-  Se o microfone estiver bloqueado, o UNITECH Remote mostra o aviso "Microfone bloqueado".
+  Se o microfone estiver bloqueado, o UNITECH Remote Suporte mostra o aviso "Microfone bloqueado".
 
 Código-fonte (AGPL-3.0): https://github.com/well498/unitech-remote-rustdesk

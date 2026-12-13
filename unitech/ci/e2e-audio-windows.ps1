@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Force -Path $Out, $Shots, $Logs | Out-Null
 $Results = New-Object System.Collections.ArrayList
 $AppName = 'UNITECH-Remote'
 $Exe = Join-Path $env:ProgramFiles "$AppName\$AppName.exe"
-$Msi = Join-Path $Dist 'UNITECH-Remote-Setup-x64.msi'
+$Msi = Join-Path $Dist 'UNITECH-Remote-Suporte-Setup-x64.msi'
 
 function Record([string]$Id, [string]$Name, [string]$Status, [string]$Detail = '') {
     [void]$Results.Add([pscustomobject]@{ id = $Id; teste = $Name; resultado = $Status; detalhe = $Detail })

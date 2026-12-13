@@ -1,6 +1,6 @@
-# Avisos legais — UNITECH Remote
+# Avisos legais — UNITECH Remote Suporte
 
-UNITECH Remote é uma **versão modificada** de software livre:
+UNITECH Remote Suporte é uma **versão modificada** de software livre:
 
 | Componente | Projeto original | Versão | Titular | Licença |
 |---|---|---|---|---|
@@ -19,8 +19,8 @@ License v3.0** (texto integral em `LICENCE` / `LICENCA-AGPL-3.0.txt`).
   completo no Git a partir do commit `ba94b0a` (código original sem alterações).
 - **Interação via rede (AGPL §13)**: a tela "Sobre" do aplicativo exibe o link do código-fonte.
 - **Sem garantia**, conforme as seções 15 e 16 da AGPL-3.0.
-- **Marcas**: "RustDesk" pertence a seus titulares. UNITECH Remote não é produto oficial do
+- **Marcas**: "RustDesk" pertence a seus titulares. UNITECH Remote Suporte não é produto oficial do
   RustDesk; os créditos "Powered by RustDesk" e o copyright original foram mantidos na interface.
-- **Dependências de terceiros**: relatórios por licença em `UNITECH-Remote-Licencas.zip`
+- **Dependências de terceiros**: relatórios por licença em `UNITECH-Remote-Suporte-Licencas.zip`
   (Rust do cliente, Rust do servidor e pacotes Dart/Flutter). Os avisos das bibliotecas Flutter
   também acompanham o aplicativo (`data/flutter_assets/NOTICES.Z`).

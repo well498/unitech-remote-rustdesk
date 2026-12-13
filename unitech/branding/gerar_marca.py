@@ -83,6 +83,44 @@ def wix_bitmaps():
     print("bmp  WixUIDialogBmp 493x312")
 
 
+def symbol_only_svg(size, fill_ratio):
+    """Símbolo sem fundo, centralizado, ocupando `fill_ratio` da altura (ícones adaptativos)."""
+    box = SYM_H / fill_ratio
+    ox, oy = (box - SYM_W) / 2, (box - SYM_H) / 2
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+            f'viewBox="0 0 {box} {box}"><g transform="translate({ox} {oy})">{_sym}</g></svg>')
+
+
+def symbol_round_svg(size):
+    pad = 0.30 * SYM_H
+    box = SYM_H + 2 * pad
+    ox = (box - SYM_W) / 2
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+            f'viewBox="0 0 {box} {box}"><circle cx="{box / 2}" cy="{box / 2}" r="{box / 2}" '
+            f'fill="{MARINHO}"/><g transform="translate({ox} {pad})">{_sym}</g></svg>')
+
+
+def android_icons():
+    """Ícones do aplicativo Android (launcher, redondo, adaptativo e notificação)."""
+    res = "flutter/android/app/src/main/res"
+    for d, s in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:
+        write_png(f"{res}/mipmap-{d}/ic_launcher.png", render(symbol_svg(s), s, s))
+        write_png(f"{res}/mipmap-{d}/ic_launcher_round.png", render(symbol_round_svg(s), s, s))
+        fg = s * 108 // 48
+        # zona segura do ícone adaptativo: 66 de 108 → símbolo com ~55% da altura
+        write_png(f"{res}/mipmap-{d}/ic_launcher_foreground.png",
+                  render(symbol_only_svg(fg, 0.55), fg, fg))
+        st = s // 2
+        a = render(symbol_only_svg(st, 0.85), st, st).getchannel("A")
+        stat = Image.new("RGBA", (st, st), (255, 255, 255, 0))
+        stat.putalpha(a)
+        write_png(f"{res}/mipmap-{d}/ic_stat_logo.png", stat)
+    with open(out(f"{res}/values/ic_launcher_background.xml"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+                f'    <color name="ic_launcher_background">{MARINHO}</color>\n</resources>\n')
+    print("xml ", f"{res}/values/ic_launcher_background.xml")
+
+
 def main():
     sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
     write_ico("res/icon.ico", sizes)
@@ -101,6 +139,7 @@ def main():
     logo("flutter/assets/logo_dark.png", positive=False)  # tema escuro
     write_png("unitech/branding/previa-icone.png", render(symbol_svg(256), 256, 256))
     wix_bitmaps()
+    android_icons()
 
 
 if __name__ == "__main__":

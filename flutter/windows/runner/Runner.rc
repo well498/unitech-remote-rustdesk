@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "UNITECH BRASIL" "\0"
-            VALUE "FileDescription", "UNITECH Remote - Acesso Remoto (baseado no RustDesk)" "\0"
+            VALUE "FileDescription", "UNITECH Remote Suporte - Acesso Remoto (baseado no RustDesk)" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "rustdesk" "\0"
             VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. (RustDesk); modificações © 2026 UNITECH BRASIL. Licença AGPL-3.0." "\0"
             VALUE "OriginalFilename", "rustdesk.exe" "\0"
-            VALUE "ProductName", "UNITECH Remote" "\0"
+            VALUE "ProductName", "UNITECH Remote Suporte" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

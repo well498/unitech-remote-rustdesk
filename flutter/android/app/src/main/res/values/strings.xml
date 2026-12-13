@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">RustDesk</string>
-    <string name="accessibility_service_description">Allow other devices to control your phone using virtual touch, when RustDesk screen sharing is established</string>
-    <string name="foreground_service_special_use_subtype">Keeps the RustDesk remote desktop host available for authorized unattended connections and foreground notifications without starting screen capture before user approval.</string>
+    <string name="app_name">UNITECH Remote Suporte</string>
+    <string name="accessibility_service_description">Permite que outros dispositivos controlem este aparelho com toques virtuais, somente durante um compartilhamento de tela autorizado no UNITECH Remote Suporte.</string>
+    <string name="foreground_service_special_use_subtype">Mantém o UNITECH Remote Suporte disponível para conexões autorizadas e notificações em primeiro plano, sem iniciar a captura de tela antes da aprovação do usuário.</string>
 </resources>

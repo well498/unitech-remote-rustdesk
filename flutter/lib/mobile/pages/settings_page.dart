@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/unitech.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:get/get.dart';
@@ -1209,7 +1210,14 @@ void showAbout(OverlayDialogManager dialogManager) {
     return CustomAlertDialog(
       title: Text(translate('About RustDesk')),
       content: Wrap(direction: Axis.vertical, spacing: 12, children: [
-        Text('Version: $version'),
+        Text('$kUnitechProductName $kUnitechVersion — UNITECH BRASIL'),
+        Text('Versão modificada do RustDesk $version,\ndistribuída sob a licença AGPL-3.0.'),
+        InkWell(
+            onTap: () async {
+              await launchUrl(Uri.parse(kUnitechSourceUrl));
+            },
+            child: Text('Código-fonte',
+                style: TextStyle(decoration: TextDecoration.underline))),
         InkWell(
             onTap: () async {
               const url = 'https://rustdesk.com/';

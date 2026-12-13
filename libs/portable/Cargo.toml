@@ -28,9 +28,9 @@ native-windows-gui = {version = "1.0", default-features = false, features = ["an
 
 [package.metadata.winres]
 LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. (RustDesk); modificações © 2026 UNITECH BRASIL. Licença AGPL-3.0."
-ProductName = "UNITECH Remote"
+ProductName = "UNITECH Remote Suporte"
 OriginalFilename = "rustdesk.exe"
-FileDescription = "UNITECH Remote - Versão portátil (baseado no RustDesk)"
+FileDescription = "UNITECH Remote Suporte - Versão portátil (baseado no RustDesk)"
 CompanyName = "UNITECH BRASIL"
 #ProductVersion = ""
 

@@ -1,7 +1,7 @@
 # UNITECH Remote - testes automatizados de homologação no Windows (GitHub Actions windows-2022).
 #
 # Usa os artefatos gerados no próprio workflow:
-#   -Dist      pasta com UNITECH-Remote-Portable-x64.exe e UNITECH-Remote-Setup-x64.msi
+#   -Dist      pasta com UNITECH-Remote-Suporte-Portable-x64.exe e UNITECH-Remote-Suporte-Setup-x64.msi
 #   -ServerDir pasta com hbbs.exe e hbbr.exe compilados de server/ (rustdesk-server 1.1.16)
 #   -Out       pasta de saída (resultados, logs, capturas)
 # Cada verificação é registrada como APROVADO/REPROVADO/INCONCLUSIVO; o script termina com
@@ -22,8 +22,8 @@ $Results = New-Object System.Collections.ArrayList
 $AppName = 'UNITECH-Remote'
 $InstallDir = Join-Path $env:ProgramFiles $AppName
 $Exe = Join-Path $InstallDir "$AppName.exe"
-$Msi = Join-Path $Dist 'UNITECH-Remote-Setup-x64.msi'
-$Portable = Join-Path $Dist 'UNITECH-Remote-Portable-x64.exe'
+$Msi = Join-Path $Dist 'UNITECH-Remote-Suporte-Setup-x64.msi'
+$Portable = Join-Path $Dist 'UNITECH-Remote-Suporte-Portable-x64.exe'
 
 function Record([string]$Id, [string]$Name, [string]$Status, [string]$Detail = '') {
     [void]$Results.Add([pscustomobject]@{ id = $Id; teste = $Name; resultado = $Status; detalhe = $Detail })
@@ -131,7 +131,7 @@ $alive = @(UiProcesses).Count -gt 0
 Shot '01-portatil-tela-principal'
 Check 'T01' 'Inicialização da versão portátil' $alive ("processos: " + ((UiProcesses | ForEach-Object { $_.Name }) -join ','))
 CloseUi
-Get-Process -Name $AppName, 'rustdesk', 'UNITECH-Remote-Portable-x64' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name $AppName, 'rustdesk', 'UNITECH-Remote-Suporte-Portable-x64' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 # --- 2. Instalação MSI e serviço -------------------------------------------------------------------
 $inst = Start-Process msiexec.exe -ArgumentList '/i', "`"$Msi`"", '/qn', '/norestart', '/l*v', "`"$(Join-Path $Logs 'msi-install.log')`"" -Wait -PassThru
@@ -141,7 +141,7 @@ for ($i = 0; $i -lt 60; $i++) { $svc = Get-Service -Name $AppName -ErrorAction S
 $cim = Get-CimInstance Win32_Service -Filter "Name='$AppName'"
 Check 'T15' 'Serviço Windows instalado, em execução e com início automático' ($svc -and $svc.Status -eq 'Running' -and $cim.StartMode -eq 'Auto') "nome=$($cim.Name) exibicao='$($cim.DisplayName)' status=$($svc.Status) inicio=$($cim.StartMode) conta=$($cim.StartName)"
 $meta = (Get-Item $Exe).VersionInfo
-Check 'T02b' 'Metadados do executável instalado' ($meta.ProductName -eq 'UNITECH Remote' -and $meta.CompanyName -eq 'UNITECH BRASIL') "produto='$($meta.ProductName)' empresa='$($meta.CompanyName)' descricao='$($meta.FileDescription)' versao=$($meta.ProductVersion)"
+Check 'T02b' 'Metadados do executável instalado' ($meta.ProductName -eq 'UNITECH Remote Suporte' -and $meta.CompanyName -eq 'UNITECH BRASIL') "produto='$($meta.ProductName)' empresa='$($meta.CompanyName)' descricao='$($meta.FileDescription)' versao=$($meta.ProductVersion)"
 
 # --- 3. Configuração do servidor, ID e senha permanente ---------------------------------------------
 # Servidor UNITECH embutido: o app instalado já vem apontando para a VPS, sem configuração manual.
