@@ -141,6 +141,8 @@ dump configuracoes2; shot 05-configuracoes-fim
 cat "$OUT/ui-configuracoes.xml" "$OUT/ui-configuracoes2.xml" > "$OUT/ui.xml" 2>/dev/null
 srv=0; has 'Servidor ID/Relay' && srv=1; has "$UNITECH_ID_SERVER" && srv=1; has '189.24.32.140' && srv=1
 set_ok=0; has 'Configurações' && set_ok=1
+adv=0; for t in 'Implantar' 'Desabilitar UDP' 'hole punching' 'fallback TLS' 'WebRTC'; do has "$t" && adv=1; done
+chk A5b "Opções avançadas de rede ocultas (implantar, UDP, hole punching, TLS, WebRTC)" "$([ $set_ok = 1 ] && [ $adv = 0 ] && echo 1 || echo 0)" "visível=$adv"
 chk A5 "Servidor, relay e chave ocultos nas configurações" "$([ $set_ok = 1 ] && [ $srv = 0 ] && echo 1 || echo 0)" "tela de configurações aberta=$set_ok servidor visível=$srv"
 
 # A6 estabilidade
