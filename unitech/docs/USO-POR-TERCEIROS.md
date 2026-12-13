@@ -18,11 +18,14 @@ Portal. O servidor OSS não autentica usuários (isso é recurso do Server Pro, 
 
 ## Monitoramento e bloqueio (console local nativo — só aceita conexões de 127.0.0.1)
 ```
-printf u   | nc -q1 127.0.0.1 21117    # HBBR: sessões de relay ativas (tempo, volume, velocidade)
-printf pr  | nc -q1 127.0.0.1 21116    # HBBS: últimos pedidos de conexão (IP de origem e IDs)
-printf ib  | nc -q1 127.0.0.1 21116    # HBBS: IPs bloqueados por excesso de pedidos
-printf 'Ba 203.0.113.9' | nc -q1 127.0.0.1 21117   # HBBR: bloquear um IP já (até reiniciar)
-printf 'ba 203.0.113.9' | nc -q1 127.0.0.1 21117   # HBBR: limitar um IP a LIMIT_SPEED
+(printf u;  sleep 1) | nc 127.0.0.1 21117    # HBBR: sessões de relay ativas (tempo, volume, velocidade)
+(printf pr; sleep 1) | nc 127.0.0.1 21115    # HBBS: últimos pedidos de conexão (data, IP de origem, ID)
+(printf ib; sleep 1) | nc 127.0.0.1 21115    # HBBS: contagem de pedidos por IP (bloqueio automático)
+(printf 'Ba 203.0.113.9'; sleep 1) | nc 127.0.0.1 21117   # HBBR: bloquear um IP já (até reiniciar)
+(printf 'ba 203.0.113.9'; sleep 1) | nc 127.0.0.1 21117   # HBBR: limitar um IP a LIMIT_SPEED
+```
+Verificado na VPS em 13/12/2026: `pr` lista os pedidos com data, IP e ID; `u` vazio = nenhuma
+sessão de relay ativa. O console só responde a conexões de 127.0.0.1.
 ```
 Bloqueio permanente: uma linha por IP em `/var/lib/unitech-remote-server/blocklist.txt` (sem
 conexão) ou `blacklist.txt` (velocidade reduzida), lidos ao iniciar o HBBR.
