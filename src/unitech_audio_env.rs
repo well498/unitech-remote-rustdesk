@@ -72,16 +72,15 @@ fn privacy() -> String {
     use winreg::{enums::*, RegKey};
     const KEY: &str =
         "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone";
-    let read = |root: HKEY, path: &str| -> String {
-        RegKey::predef(root)
-            .open_subkey(path)
+    let read = |root: &RegKey, path: &str| -> String {
+        root.open_subkey(path)
             .and_then(|k| k.get_value::<String, _>("Value"))
             .unwrap_or_else(|_| "-".to_owned())
     };
     format!(
         "maquina={} conta={} apps_desktop={}",
-        read(HKEY_LOCAL_MACHINE, KEY),
-        read(HKEY_CURRENT_USER, KEY),
-        read(HKEY_CURRENT_USER, &format!("{}\\NonPackaged", KEY))
+        read(&RegKey::predef(HKEY_LOCAL_MACHINE), KEY),
+        read(&RegKey::predef(HKEY_CURRENT_USER), KEY),
+        read(&RegKey::predef(HKEY_CURRENT_USER), &format!("{}\\NonPackaged", KEY))
     )
 }
