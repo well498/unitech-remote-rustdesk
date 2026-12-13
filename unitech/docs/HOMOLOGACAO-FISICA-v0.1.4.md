@@ -5,14 +5,19 @@ Somente homologação interna. Arquivos de **teste**: não distribuir a clientes
 ## Preparação
 - Dois computadores Windows em **redes diferentes** (ex.: escritório e 4G roteado). Para os
   testes de rede local, use os dois na mesma rede.
-- Antes de cada teste, apague ou renomeie a pasta de registros, para separar as evidências:
+- Antes de cada teste, anote data/hora, versão exibida no aplicativo, tipo de instalação e
+  computador de cada lado. Use somente computadores de teste autorizados, nunca equipamento
+  clínico em atendimento.
+- Preserve os registros originais: copie as pastas existentes para uma pasta de evidências
+  identificada pelo teste e horário, sem apagar ou mover os logs ativos. Verifique os caminhos:
   - portátil e interface: `%APPDATA%\UNITECH-Remote\log`
-  - serviço instalado (lado atendido):
-    `C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\UNITECH-Remote\log`
+  - serviço LocalSystem: `%WINDIR%\System32\config\systemprofile\AppData\Roaming\UNITECH-Remote\log`
+  - caminho alternativo, se existir: `%WINDIR%\ServiceProfiles\LocalService\AppData\Roaming\UNITECH-Remote\log`
+  - consulte os horários dos arquivos para identificar os registros efetivamente escritos.
 - Em cada computador, confira o microfone em Configurações > Sistema > Som > Entrada >
   "Iniciar teste" (a barra precisa se mexer ao falar) e anote o dispositivo de entrada e de saída
   padrão.
-- Ao fim de cada teste, guarde as duas pastas de registros (zip com o número do teste).
+- Ao fim de cada teste, copie os registros de ambos os computadores e anote o horário de início e fim. Guarde localmente em ZIP identificado; não publique logs brutos com IDs, senhas, dados pessoais ou informações de clientes no GitHub.
 
 ## Chat de voz (V1–V12)
 Em cada teste: iniciar a chamada, aceitar, conversar **pelo menos 2 minutos**, cada lado falar e
@@ -61,5 +66,4 @@ Instalação por ADB (alternativa gratuita para homologação):
 | F8 | Variante Controle por ADB (artefato `controle-somente-adb` do CI): a divulgação aparece antes das configurações e o técnico toca e digita depois da ativação manual | Funciona |
 | F9 | Outro aparelho (ex.: Samsung) repetindo F2 e F3 | Mesmo resultado |
 
-Antes de instalar a 0.1.4, desinstale a 0.1.3: os APKs de teste usam chaves de depuração
-diferentes.
+Se houver APK de teste anterior com assinatura incompatível, a desinstalação pode ser necessária. Antes, registre a versão e preserve configurações e evidências disponíveis; a desinstalação pode apagar dados locais e o ID. Não desinstale uma instalação funcional apenas para repetir um teste já aprovado.
