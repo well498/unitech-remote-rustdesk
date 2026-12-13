@@ -189,3 +189,30 @@ T18 chave errada (via política) recusada; A4–A7 chat de voz. Servidor pela in
 por IP (compatível com 0.1.1-alpha) após cada etapa (DNS, relay por nome, endurecimento HBBR,
 endurecimento HBBS). Pendente: teste físico em dois computadores (TESTE-FISICO-v0.1.1.md vale para
 esta versão).
+
+## 0.1.3-alpha (13/12/2026) — UNITECH Remote Suporte, Android, privilégios administrativos
+
+### Servidor (VPS) — limites de banda aplicados (autorizados 12/12 23:45)
+`TOTAL_BANDWIDTH=150`, `SINGLE_BANDWIDTH=20` (Mibit/s; confirmado no código: valor × 1024 × 1024 bit/s;
+SINGLE vale para os dois sentidos da sessão). Aplicados em `30-limites-banda.conf`, somente HBBR
+reiniciado, sem sessões ativas. Medição: 4 sessões → ~20 Mbit/s cada; 10 sessões → 153,8 Mbit/s no
+total (limite efetivo); HBBR ≤ 10 % de CPU, 3 MB; Portal sem impacto; 9/9 pela internet.
+
+### Windows — testes automatizados (build com o nome novo)
+Homologação T01–T19, C0–C2, R1 APROVADO (T06/T17 INCONCLUSIVO em máquina única); chat de voz
+A2–A7 APROVADO; atualização 0.1.2 → 0.1.3 U0–U8 APROVADO (uma única instalação "UNITECH Remote
+Suporte", mesmo serviço, pasta, ID e configuração; atalhos renomeados sem sobras).
+Privilégios administrativos P1–P4 (serviço LocalSystem automático, recuperação, captura com
+SYSTEM na sessão, recuperação após falha mantendo o ID): na execução final.
+
+### Android — testes automatizados no emulador (API 34, x86_64)
+A1 instalação · A1b identificador `br.com.unitechbrasil.remotesuporte` · A2 abre e permanece ·
+A3 português · A3b nome UNITECH Remote Suporte · A4 pedido de conexão chega pelo servidor
+`remote.unitechmedical.com.br` com a chave correta (dispositivo simulado) · A5 servidor/relay/chave
+ocultos · A6/A7 sem travamentos — APROVADOS (execução 49072728039). A5b opções avançadas ocultas:
+na execução final.
+
+### Pendente de validação física
+Windows 10 e 11 (contas administradora e padrão): roteiro `TESTE-PRIVILEGIOS-ADMINISTRATIVOS.md`.
+Android em celular real (Wi-Fi e 4G/5G) ↔ Windows: acesso, controle, arquivos, chat, voz nos dois
+sentidos, receber acesso no Android (`TESTE-FISICO-v0.1.1.md` + LEIA-ME).
