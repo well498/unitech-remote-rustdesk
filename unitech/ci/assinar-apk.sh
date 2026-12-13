@@ -25,5 +25,9 @@ else
   cp "$in" "$out"
   echo "::warning::Segredos de assinatura ausentes: $out usa a chave de DEPURAÇÃO (somente testes, não distribuir)."
 fi
-"$bt/apksigner" verify --print-certs "$out" | grep -E "Signer #1 certificate (DN|SHA-256)"
+echo "build-tools: $bt"
+if ! v=$("$bt/apksigner" verify --verbose --print-certs "$out" 2>&1); then
+  echo "$v"; echo "::error::Falha na verificação da assinatura de $out"; exit 1
+fi
+echo "$v" | grep -E "Verified using|Signer #1 certificate" || echo "$v" | head -20
 sha256sum "$out"
