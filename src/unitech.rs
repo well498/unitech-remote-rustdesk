@@ -175,7 +175,13 @@ fn is_authorized_server(host: &str, key: &str) -> bool {
 
 fn overwrite_settings() -> Vec<(&'static str, String)> {
     // The stock updater downloads RustDesk builds from github.com/rustdesk.
-    vec![("allow-auto-update", "N".to_owned())]
+    #[allow(unused_mut)]
+    let mut v = vec![("allow-auto-update", "N".to_owned())];
+    // Android: every session must be accepted on the device (no password-only access), so the
+    // person holding the phone always gives explicit consent before anyone sees the screen.
+    #[cfg(target_os = "android")]
+    v.push(("approve-mode", "click".to_owned()));
+    v
 }
 
 fn default_local_settings() -> Vec<(&'static str, String)> {

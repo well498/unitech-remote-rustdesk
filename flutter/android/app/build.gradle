@@ -107,6 +107,18 @@ android {
         versionName flutterVersionName
     }
 
+    // UNITECH: "suporte" = distribuição direta (sem serviço de acessibilidade);
+    // "controle" = com o serviço de acessibilidade (somente Google Play ou ADB).
+    flavorDimensions "distribuicao"
+    productFlavors {
+        suporte {
+            dimension "distribuicao"
+        }
+        controle {
+            dimension "distribuicao"
+        }
+    }
+
     signingConfigs {
       release {
         keyAlias keystoreProperties['keyAlias']

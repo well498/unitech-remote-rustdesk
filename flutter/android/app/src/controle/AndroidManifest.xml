@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UNITECH Remote Suporte - variante "controle": acrescenta o serviço de acessibilidade usado para o
+     técnico controlar este Android (toques e teclado). Distribuição somente pela Google Play (com a
+     declaração de uso da API de acessibilidade) ou instalação por ADB em aparelhos da própria
+     UNITECH. Nunca publicar esta variante como APK para download direto. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service
+            android:name="com.carriez.flutter_hbb.InputService"
+            android:enabled="true"
+            android:exported="false"
+            android:label="UNITECH Remote Suporte - Controle"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+    </application>
+</manifest>

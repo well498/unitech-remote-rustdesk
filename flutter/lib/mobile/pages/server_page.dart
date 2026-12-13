@@ -14,6 +14,7 @@ import '../../consts.dart';
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
 import '../../utils/android_documents.dart';
+import '../../unitech.dart';
 import 'home_page.dart';
 
 class ServerPage extends StatefulWidget implements PageShape {
@@ -648,11 +649,22 @@ class _PermissionCheckerState extends State<PermissionChecker> {
                         bind.mainGetLocalOption(key: "show-scam-warning") != "N"
                     ? () => showScamWarning(context, serverModel)
                     : serverModel.toggleService),
-          PermissionRow(
-            translate("Input Control"),
-            serverModel.inputOk,
-            serverModel.toggleInput,
-          ),
+          if (kUnitechControleAndroid)
+            PermissionRow(
+              translate("Input Control"),
+              serverModel.inputOk,
+              serverModel.toggleInput,
+            )
+          else
+            Row(children: [
+              const Icon(Icons.visibility_outlined).marginOnly(right: 15),
+              const Expanded(
+                  child: Text(
+                'Esta edição não permite que o técnico controle este aparelho: '
+                'ele só vê a tela que você compartilhar.',
+                style: TextStyle(color: MyTheme.darkGray),
+              ))
+            ]).marginOnly(bottom: 8),
           PermissionRow(
             translate("Transfer file"),
             serverModel.fileOk,

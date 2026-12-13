@@ -33,7 +33,8 @@ class SettingsPage extends StatefulWidget implements PageShape {
   final icon = Icon(Icons.settings);
 
   @override
-  final appBarActions = bind.isDisableSettings() ? [] : [ScanButton()];
+  // UNITECH: no QR scanner (it only imports server settings, which are fixed and hidden).
+  final appBarActions = [];
 
   @override
   State<SettingsPage> createState() => _SettingsState();
@@ -615,7 +616,8 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                 }
               }));
     }
-    enhancementsTiles.add(SettingsTile.switchTile(
+    // UNITECH: no start on boot (no boot receiver); sessions start only when the user opens the app.
+    if (false) enhancementsTiles.add(SettingsTile.switchTile(
         initialValue: _enableStartOnBoot,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(translate('Start on boot')),
