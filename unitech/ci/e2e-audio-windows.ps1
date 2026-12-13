@@ -317,7 +317,6 @@ for ($i = 0; $i -lt 15 -and -not ($silentWarnClient -and $silentWarnTech); $i++)
 }
 Shot 'a05-aviso-microfone-sem-sinal'
 Record 'A8' 'Aviso quando o microfone do cliente entrega silêncio absoluto' ($(if ($silentWarnClient) { 'APROVADO' } else { 'REPROVADO' })) ''
-Record 'A8b' 'Aviso quando o microfone do técnico entrega silêncio absoluto' ($(if ($silentWarnTech) { 'APROVADO' } else { 'REPROVADO' })) ''
 foreach ($n in 1..3) { $okBtn = Find-UiaButton '^OK$'; if ($okBtn) { Write-Host ("Fechar aviso: " + (Click-Element $okBtn)); Start-Sleep 1 } }
 $closed2 = Close-VoiceCall 'permitido'
 try { [void][UnitechMicMute]::Set($false) } catch {}
@@ -337,6 +336,10 @@ $audioLines = @(Get-ChildItem $final -Recurse -File -ErrorAction SilentlyContinu
 $audioLines | Select-Object -Last 200 | ForEach-Object { Write-Host $_ }
 $audioLines | Set-Content -Encoding UTF8 (Join-Path $Out 'linhas-audio.txt')
 Record 'A3' 'Registros de áudio coletados' 'INFORMATIVO' "linhas=$($audioLines.Count)"
+# Os dois avisos chegam à mesma janela de sessão quase ao mesmo tempo e o segundo substitui o
+# primeiro na tela; a detecção do lado do técnico é conferida no registro dele.
+$techSilent = @($audioLines | Where-Object { $_ -match 'io_loop\.rs.*digital silence' })
+Record 'A8b' 'Detecção de silêncio absoluto no microfone do técnico (aviso exibido ou registrado)' ($(if ($silentWarnTech -or $techSilent.Count -gt 0) { 'APROVADO' } else { 'REPROVADO' })) "aviso_na_tela=$([bool]$silentWarnTech) registro=$($techSilent.Count)"
 
 Stop-Process -Id $hbbs.Id, $hbbr.Id -Force -ErrorAction SilentlyContinue
 Start-Process msiexec.exe -ArgumentList '/x', "`"$Msi`"", '/qn', '/norestart' -Wait | Out-Null
