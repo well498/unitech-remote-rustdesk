@@ -67,7 +67,19 @@ python3 unitech/tests/fake_peer.py "$UNITECH_ID_SERVER" 150 "$OUT/peer-id.txt" "
 FP=$!
 for i in $(seq 1 30); do [ -s "$OUT/peer-id.txt" ] && break; sleep 1; done
 PEER=$(cat "$OUT/peer-id.txt" 2>/dev/null)
-tap_text 'ID Remoto'; sleep 2
+dump antes-id
+read -r EX EY AX AY < <(python3 - "$OUT/ui.xml" <<'PYEOF'
+import re, sys
+xml = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
+for node in re.findall(r"<node [^>]*>", xml):
+    if 'class="android.widget.EditText"' in node:
+        x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2, x2 + 45, (y1 + y2) // 2)
+        break
+PYEOF
+)
+echo "campo do ID em $EX,$EY; seta em $AX,$AY"
+adb shell input tap "$EX" "$EY"; sleep 2
 adb shell input text "$PEER"; sleep 1
 shot 02-id-digitado
 dump id-digitado

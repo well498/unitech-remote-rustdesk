@@ -380,6 +380,8 @@ class MyTheme {
     dialogBackgroundColor: Colors.white,
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
+      // UNITECH: barra superior (Android) no marinho institucional, em vez do azul padrão
+      backgroundColor: Color(0xFF0B1F3A),
     ),
     dialogTheme: DialogTheme(
       elevation: 15,
