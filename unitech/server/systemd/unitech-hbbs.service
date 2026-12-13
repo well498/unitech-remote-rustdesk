@@ -9,6 +9,8 @@ User=unitech-remote
 Group=unitech-remote
 EnvironmentFile=/etc/unitech-remote-server/server.env
 WorkingDirectory=/var/lib/unitech-remote-server
+# WebSocket (21118/21119) somente local: os clientes nativos usam TCP/UDP 21115-21117
+Environment=UNITECH_WS_LOCAL_ONLY=Y
 ExecStart=/opt/unitech-remote-server/hbbs -r ${RELAY_HOST}:21117 -k _
 Restart=always
 RestartSec=10

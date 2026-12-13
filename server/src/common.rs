@@ -220,3 +220,13 @@ async fn check_software_update_() -> hbb_common::ResultType<()> {
     }
     Ok(())
 }
+/// UNITECH: WebSocket listener (ports 21118/21119). With `UNITECH_WS_LOCAL_ONLY=Y` it binds to
+/// 127.0.0.1 only, removing the WebSocket parser from the public attack surface (the native
+/// clients use TCP/UDP 21115-21117, not WebSocket).
+pub async fn listen_websocket(port: u16) -> hbb_common::ResultType<hbb_common::tokio::net::TcpListener> {
+    if std::env::var("UNITECH_WS_LOCAL_ONLY").map_or(false, |v| v.eq_ignore_ascii_case("y")) {
+        hbb_common::log::info!("websocket :{} restricted to 127.0.0.1", port);
+        return Ok(hbb_common::tokio::net::TcpListener::bind(("127.0.0.1", port)).await?);
+    }
+    hbb_common::tcp::listen_any(port).await
+}
