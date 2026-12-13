@@ -77,15 +77,15 @@ $new = @($lnk2 | Where-Object { (Split-Path $_ -Leaf) -match 'UNITECH Remote Sup
 Check 'U8' 'Atalhos com o nome novo e sem atalhos antigos' ($new.Count -gt 0 -and $old.Count -eq 0) ("atalhos: " + ($lnk2 | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')
 
 Start-Process msiexec.exe -ArgumentList '/x', "`"$NewMsi`"", '/qn', '/norestart' -Wait | Out-Null
-$Results | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-atualizacao.json')
-$md = @('| ID | Teste | Resultado | Detalhe |', '|---|---|---|---|') + ($Results | ForEach-Object { "| $($_.id) | $($_.teste) | $($_.resultado) | $(($_.detalhe -replace '\|', '/')) |" })
-$md | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-atualizacao.md')
-if ($env:GITHUB_STEP_SUMMARY) { $md | Add-Content $env:GITHUB_STEP_SUMMARY }
 # Suíte de regressão obrigatória (unitech/docs/REGRESSAO-OBRIGATORIA.md): um teste removido ou que
 # deixou de rodar reprova a execução, para nenhuma funcionalidade aprovada perder a cobertura.
 $required = @('U0', 'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U7', 'U8')
 $missing = @($required | Where-Object { $id = $_; -not ($Results | Where-Object { $_.id -eq $id }) })
 foreach ($m in $missing) { Record $m 'Teste obrigatório não executado' 'REPROVADO' '' }
-$failed = @($Results | Where-Object { $_.resultado -eq 'REPROVADO' })
-if ($failed.Count -gt 0) { Write-Host "REPROVADOS: $(($failed | ForEach-Object { $_.id }) -join ', ')"; exit 1 }
+$Results | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-atualizacao.json')
+$md = @('| ID | Teste | Resultado | Detalhe |', '|---|---|---|---|') + ($Results | ForEach-Object { "| $($_.id) | $($_.teste) | $($_.resultado) | $(($_.detalhe -replace '\|', '/')) |" })
+$md | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-atualizacao.md')
+if ($env:GITHUB_STEP_SUMMARY) { $md | Add-Content $env:GITHUB_STEP_SUMMARY }
+$failed = @($Results | Where-Object { $_.resultado -eq 'REPROVADO' -or ($_.id -in $required -and $_.resultado -ne 'APROVADO') })
+if ($failed.Count -gt 0) { Write-Host "REPROVADOS OU OBRIGATÓRIOS SEM APROVAÇÃO: $(($failed | ForEach-Object { $_.id }) -join ', ')"; exit 1 }
 exit 0
