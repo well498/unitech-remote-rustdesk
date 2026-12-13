@@ -180,3 +180,12 @@ saída 3,02 M amostras), cliente→técnico APROVADO (enc 4996, rx 4996, saída 
 Conexão pela internet, controle remoto, relay, chat de texto, transferência de arquivos e
 **voz audível nos dois sentidos** (incluindo microfone desligado/ligado, encerrar/reiniciar
 chamada e reconexão). Roteiro: `TESTE-DOIS-COMPUTADORES.md`.
+
+## 0.1.2-alpha (12/12/2026) — servidor por nome, proteção das configurações, endurecimento
+Build 49050488295; homologação e publicação 49055319881 (todos APROVADO, exceto T06/T17
+INCONCLUSIVO em máquina única, como nas versões anteriores). Novos: C0 servidor embutido
+`remote.unitechmedical.com.br`; C2 redirecionamento sem política de administrador recusado;
+T18 chave errada (via política) recusada; A4–A7 chat de voz. Servidor pela internet 9/9 por nome e
+por IP (compatível com 0.1.1-alpha) após cada etapa (DNS, relay por nome, endurecimento HBBR,
+endurecimento HBBS). Pendente: teste físico em dois computadores (TESTE-FISICO-v0.1.1.md vale para
+esta versão).
