@@ -38,3 +38,18 @@ que o próprio RustDesk oferece (`DEFAULT_SETTINGS`, `BUILTIN_SETTINGS`, etc.).
 | `unitech/config/servidor-padrao.env` (novo) | Servidor padrão (VPS 189.24.32.140) e **chave pública** usados no build quando não há variáveis do repositório | Clientes conectam sem configuração manual |
 | `.github/workflows/unitech-windows.yml` | Lê o servidor padrão do arquivo acima; teste automático de áudio com cabo virtual | Build e homologação |
 | `unitech/ci/e2e-audio-windows.ps1` (novo) | Teste automatizado da chamada de voz (privacidade negada → aviso; permitida → contadores nos dois sentidos) | Regressão |
+
+## Versão 0.1.3-alpha (13/12/2026) — UNITECH Remote Suporte e Android
+
+| Arquivo | Modificação | Motivo |
+|---|---|---|
+| `src/unitech.rs` | `PRODUCT_NAME = "UNITECH Remote Suporte"` (nome exibido); `APP_NAME` interno inalterado | Nome comercial sem quebrar serviço, pastas, IDs, chaves e atualização |
+| `src/lang.rs`, `src/flutter.rs`, `src/tray.rs` | Textos traduzidos, título da janela e dica da bandeja usam o nome exibido | Identidade |
+| `flutter/lib/common.dart`, `main.dart`, `mobile/pages/home_page.dart`, `mobile/pages/settings_page.dart`, `unitech.dart` | Títulos e "Sobre" com o nome novo; aviso AGPL e link do código-fonte no "Sobre" do Android | Identidade e AGPL |
+| `res/msi/preprocess.py`, `res/msi/Package/Package.wxs`, `Components/RustDesk.wxs` | `--display-name`: nome em Programas e Recursos e atalhos; executável, pastas, registro e UpgradeCode continuam com o nome interno; impressora usa o nome interno | Atualização sem duplicação |
+| `Cargo.toml`, `libs/portable/Cargo.toml`, `flutter/windows/runner/Runner.rc` | Metadados "UNITECH Remote Suporte" | Identidade |
+| `flutter/android/**` | Identificador `br.com.unitechbrasil.remotesuporte`, nome, textos em português, ícones oficiais | Aplicativo Android próprio |
+| `server/src/common.rs`, `rendezvous_server.rs`, `relay_server.rs` | `UNITECH_WS_LOCAL_ONLY=Y`: portas WebSocket só em 127.0.0.1 | Mitigação RUSTSEC-2023-0065 |
+| `server/Cargo.lock` | serde_json 1.0.157 | RUSTSEC-2026-0650 |
+| `.github/workflows/unitech-android.yml`, `unitech/ci/assinar-apk.sh`, `unitech/ci/e2e-android.sh`, `unitech/tests/fake_peer.py` | Build, assinatura por Secrets e testes Android | Distribuição Android |
+| `unitech/ci/e2e-upgrade-windows.ps1` | Teste de atualização 0.1.2 → 0.1.3 | Garantir ausência de duplicação |
