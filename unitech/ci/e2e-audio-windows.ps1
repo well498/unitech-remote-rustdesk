@@ -351,15 +351,15 @@ Record 'A8b' 'Detecção de silêncio absoluto no microfone do técnico (aviso e
 
 Stop-Process -Id $hbbs.Id, $hbbr.Id -Force -ErrorAction SilentlyContinue
 Start-Process msiexec.exe -ArgumentList '/x', "`"$Msi`"", '/qn', '/norestart' -Wait | Out-Null
-$Results | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-audio.json')
-$md = @('| ID | Teste | Resultado | Detalhe |', '|---|---|---|---|') + ($Results | ForEach-Object { "| $($_.id) | $($_.teste) | $($_.resultado) | $(($_.detalhe -replace '\|', '/')) |" })
-$md | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-audio.md')
-if ($env:GITHUB_STEP_SUMMARY) { $md | Add-Content $env:GITHUB_STEP_SUMMARY }
 # Suíte de regressão obrigatória (unitech/docs/REGRESSAO-OBRIGATORIA.md): um teste removido ou que
 # deixou de rodar reprova a execução, para nenhuma funcionalidade aprovada perder a cobertura.
 $required = @('A0', 'A1', 'A2', 'A4', 'A5', 'A6', 'A7', 'A7b', 'A8', 'A8b', 'A9')
 $missing = @($required | Where-Object { $id = $_; -not ($Results | Where-Object { $_.id -eq $id }) })
 foreach ($m in $missing) { Record $m 'Teste obrigatório não executado' 'REPROVADO' '' }
-$failed = @($Results | Where-Object { $_.resultado -eq 'REPROVADO' })
-if ($failed.Count -gt 0) { Write-Host "REPROVADOS: $(($failed | ForEach-Object { $_.id }) -join ', ')"; exit 1 }
+$Results | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-audio.json')
+$md = @('| ID | Teste | Resultado | Detalhe |', '|---|---|---|---|') + ($Results | ForEach-Object { "| $($_.id) | $($_.teste) | $($_.resultado) | $(($_.detalhe -replace '\|', '/')) |" })
+$md | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-audio.md')
+if ($env:GITHUB_STEP_SUMMARY) { $md | Add-Content $env:GITHUB_STEP_SUMMARY }
+$failed = @($Results | Where-Object { $_.resultado -eq 'REPROVADO' -or ($_.id -in $required -and $_.resultado -ne 'APROVADO') })
+if ($failed.Count -gt 0) { Write-Host "REPROVADOS OU OBRIGATÓRIOS SEM APROVAÇÃO: $(($failed | ForEach-Object { $_.id }) -join ', ')"; exit 1 }
 exit 0
