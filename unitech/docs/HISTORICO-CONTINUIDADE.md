@@ -33,3 +33,13 @@ Registro compartilhado entre ChatGPT, Claude e Wellington. Antes de retomar, ler
 5. Assinatura e distribuição oficial Android/Windows: tratar como pendências separadas; sem pagamentos ou envio de segredos por chat.
 
 **Limites atuais:** acesso GitHub confirmado; sem acesso operacional verificado à VPS/PC nesta sessão. Não houve alteração na VPS, merge em main, publicação ou pagamento. Atualizar este histórico após cada bloco de trabalho e registrar o SHA testado, não apenas a versão nominal.
+
+
+## 13/12/2026 — continuidade assumida a pedido do responsável
+
+**Autor:** ChatGPT. Wellington confirmou que o ChatGPT assume até o retorno do Claude.
+
+- Rechecagem: CI 49140636987 ainda em execução; verificações, servidores Linux e geração de bridge aprovados; compilação Windows ainda em andamento. Não há nova release confirmada nesta consulta.
+- Commit [dba43d0](https://github.com/well498/unitech-remote-rustdesk/commit/dba43d0018d7267131cf461db85eb56f8d0c9aef): roteiro físico corrigido para preservar os logs originais, distinguir perfis LocalSystem/LocalService, registrar a versão e evitar exposição de registros sensíveis. A desinstalação Android passou a ser condicionada ao conflito de assinatura, com aviso de perda de dados. Gravação verificada por releitura; alteração exclusivamente documental.
+- Supervisão horária temporária criada no ChatGPT, com notificação somente de mudanças relevantes ou intervenção necessária. Escopo: CI, correções pontuais com evidência, registro de continuidade. Sem publicação, merge para main, alterações na VPS, contratações, manipulação de segredos ou novos recursos. Ao retorno do Claude, interromper alterações e desativar a supervisão mediante comunicação do responsável.
+- Bloqueio permanece: o CI que está em andamento não testa o HEAD posterior, e o conector desta sessão não oferece workflow_dispatch. Não afirmar que uma nova compilação foi iniciada. Próximo passo: analisar o resultado e validar o HEAD por uma nova execução autorizada, sem duplicar trabalhos.
