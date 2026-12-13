@@ -274,9 +274,41 @@ $tRx2 = Get-DiagSum $during 'tecnico' 'rx' $t2b
 $cRx2 = Get-DiagSum $during 'cliente' 'rx' $t2b
 Record 'A7b' 'Voz contínua nos dois sentidos após 20 s de chamada' ($(if ($cEnc2 -gt 0 -and $tRx2 -gt 0 -and $cRx2 -gt 0) { 'APROVADO' } else { 'REPROVADO' })) "cliente.enc=$cEnc2 tecnico.rx=$tRx2 cliente.rx=$cRx2 (a partir de 20 s)"
 
-# Fase 3: microfone sem sinal (zeros absolutos). Para o tom: o cabo virtual passa a entregar
-# silêncio digital nos dois lados; os dois lados devem avisar em vez de ficar mudos.
-$player.Stop()
+# Fase 3: microfone sem sinal (zeros absolutos), como a tecla de mudo do notebook: o dispositivo
+# de gravação padrão é silenciado pela API de áudio do Windows (o tom continua tocando, e o cabo
+# virtual devolve o áudio recebido, então só o mudo produz zeros). Os dois lados devem avisar.
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+[ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IUnitechEndpointVolume {
+  int RegisterControlChangeNotify(IntPtr p); int UnregisterControlChangeNotify(IntPtr p);
+  int GetChannelCount(out uint c); int SetMasterVolumeLevel(float l, ref Guid g); int SetMasterVolumeLevelScalar(float l, ref Guid g);
+  int GetMasterVolumeLevel(out float l); int GetMasterVolumeLevelScalar(out float l);
+  int SetChannelVolumeLevel(uint n, float l, ref Guid g); int SetChannelVolumeLevelScalar(uint n, float l, ref Guid g);
+  int GetChannelVolumeLevel(uint n, out float l); int GetChannelVolumeLevelScalar(uint n, out float l);
+  int SetMute([MarshalAs(UnmanagedType.Bool)] bool m, ref Guid g); int GetMute([MarshalAs(UnmanagedType.Bool)] out bool m);
+}
+[ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IUnitechMMDevice { int Activate(ref Guid id, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
+[ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IUnitechMMDeviceEnumerator { int EnumAudioEndpoints(int f, int m, out IntPtr d); int GetDefaultAudioEndpoint(int f, int r, out IUnitechMMDevice e); }
+[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] public class UnitechMMDeviceEnumerator {}
+public static class UnitechMicMute {
+  public static bool Set(bool mute) {
+    var en = (IUnitechMMDeviceEnumerator)new UnitechMMDeviceEnumerator();
+    bool state = false;
+    for (int role = 0; role < 3; role++) {
+      IUnitechMMDevice d; Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(1, role, out d));
+      Guid iid = typeof(IUnitechEndpointVolume).GUID; object o;
+      Marshal.ThrowExceptionForHR(d.Activate(ref iid, 23, IntPtr.Zero, out o));
+      var v = (IUnitechEndpointVolume)o; Guid ctx = Guid.Empty;
+      Marshal.ThrowExceptionForHR(v.SetMute(mute, ref ctx)); Marshal.ThrowExceptionForHR(v.GetMute(out state));
+    }
+    return state;
+  }
+}
+"@
+try { Write-Host ("Microfone padrão silenciado: " + [UnitechMicMute]::Set($true)) } catch { Write-Host "Falha ao silenciar o microfone: $_" }
 $silentWarnClient = $null; $silentWarnTech = $null
 for ($i = 0; $i -lt 15 -and -not ($silentWarnClient -and $silentWarnTech); $i++) {
     Start-Sleep 2
@@ -288,6 +320,7 @@ Record 'A8' 'Aviso quando o microfone do cliente entrega silêncio absoluto' ($(
 Record 'A8b' 'Aviso quando o microfone do técnico entrega silêncio absoluto' ($(if ($silentWarnTech) { 'APROVADO' } else { 'REPROVADO' })) ''
 foreach ($n in 1..3) { $okBtn = Find-UiaButton '^OK$'; if ($okBtn) { Write-Host ("Fechar aviso: " + (Click-Element $okBtn)); Start-Sleep 1 } }
 $closed2 = Close-VoiceCall 'permitido'
+try { [void][UnitechMicMute]::Set($false) } catch {}
 Start-Sleep 5
 Shot 'a04-chamada-encerrada'
 $player.Stop()
