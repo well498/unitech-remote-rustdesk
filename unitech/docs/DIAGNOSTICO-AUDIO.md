@@ -92,3 +92,35 @@ instalado × portátil). Isso depende dos registros do próprio computador do cl
   "Microfone sem sinal", se for o dele), com o que conferir. A ocorrência também fica registrada no log.
 - Testes automáticos novos: A7b (voz contínua nos dois sentidos depois de 20 s, que pegaria um corte
   como o observado), A8/A8b (aviso de microfone sem sinal) e atualização a partir da 0.1.3.
+
+## Investigação por item (13/12/2026, após a publicação da 0.1.4 para homologação interna)
+
+| Item | O que o código faz | Situação |
+|---|---|---|
+| Portátil × instalado | Portátil: captura no processo do usuário. Instalado: captura no processo `--server` do serviço, que roda como **SYSTEM** na sessão do usuário (P3) | CI: instalado capta e transmite (A6–A7b). Físico: V1–V4 |
+| Administrador × usuário comum | O portátil "como administrador" capta no processo elevado do usuário; o comum, no processo normal. A privacidade do microfone vale para a conta que captura | Físico: V6–V7 |
+| Serviço LocalSystem | Para o serviço, valem as chaves de privacidade da conta SYSTEM, não as do usuário logado | O registro `[audio-env]` mostra `conta=` e `privacidade=` |
+| Sessão interativa | O `--server` fica na sessão do usuário (P3). Sem usuário logado, o Windows 11 pode não liberar áudio | Físico: V8 |
+| Seleção automática | Ao aceitar a chamada, o lado atendido escolhe o **microfone padrão do Windows (função "Console")**. O padrão de "Comunicações" (usado por Teams e Zoom) é ignorado | Possível causa de microfone errado/mudo. O registro mostra `entrada_padrao` e `entrada_da_chamada` |
+| Seleção manual | O técnico escolhe o microfone dele na barra da sessão. Se o nome ficar vazio, o Windows capta o **som do sistema** (loopback), não o microfone | Comportamento original do RustDesk, mantido |
+| Troca do padrão durante a chamada | O dispositivo é escolhido no aceite e não muda durante a chamada | Físico: V9 |
+| Chamadas longas | Envio contínuo confirmado depois de 20 s (A7b) | Físico: V11 (10 min) |
+| Mudo do Windows / tecla de mudo | Produz exatamente o padrão observado no PC do JV (zeros e corte após 801 blocos), comprovado no CI (A8) | Principal hipótese, a confirmar com `mudo_no_windows=` |
+
+Novo na 0.1.5 (em validação): linha `[audio-env]` no início de cada chamada e quando o microfone
+fica sem sinal, com conta (SYSTEM/usuário), microfone padrão, microfone da chamada, microfone
+configurado, **mudo no Windows e volume** do microfone padrão, e as três chaves de privacidade.
+Somente leitura: nada é alterado.
+
+## Teste de microfone e indicador de nível (proposta)
+O RustDesk original não tem medidor de nível nem teste de microfone. A tela de configurações só
+traz a lista "Dispositivo de entrada de áudio", que serve ao áudio transmitido e não à chamada.
+Proposta, usando a mesma biblioteca de captura (cpal) e o cálculo de nível que já existe em
+`unitech_audio_diag`:
+1. Em Configurações > Áudio, um botão "Testar microfone" que capta por 5 s o microfone escolhido
+   (ou o padrão) e mostra uma barra de nível, além do aviso "silêncio absoluto: microfone mudo
+   ou bloqueado" quando só chegarem zeros.
+2. Durante a chamada, um indicador de nível ao lado do botão de voz, alimentado pelos contadores
+   que já existem (o nível captado localmente e a chegada de áudio do outro lado).
+Limitação: no programa instalado, o teste da tela de configurações capta como usuário, e a
+chamada capta como SYSTEM. Por isso o item 2 e o registro `[audio-env]` continuam necessários.
