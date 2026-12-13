@@ -9,12 +9,14 @@ Escopo congelado: Windows e Android, acesso remoto convencional; **sem versão W
 | Última publicação | [v0.1.4-alpha](https://github.com/well498/unitech-remote-rustdesk/releases/tag/v0.1.4-alpha), somente homologação interna |
 | Testes físicos positivos | [HOMOLOGACAO-FISICA-RESULTADOS.md](HOMOLOGACAO-FISICA-RESULTADOS.md): v0.1.3-alpha no computador técnico, em rede local |
 | Áudio | Falha intermitente; voltou a funcionar sem reinstalação; causa raiz ainda não comprovada |
-| Diagnóstico 0.1.5 | Em desenvolvimento, não publicado. Build anterior aprovado; [execução 49140636987](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49140636987) valida o diagnóstico do dispositivo efetivamente capturado. Não equivale a aprovação do HEAD posterior a esse build. |
+| Diagnóstico 0.1.5 | Em desenvolvimento, não publicado. [Execução 49140636987](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49140636987) concluída com sucesso no SHA `d89e453`: A9 identifica dispositivo real, A7b/A8/A8b aprovados. T06 e T17 inconclusivos no cliente. Não equivale à aprovação das alterações posteriores de CI. |
 | Infraestrutura | Servidor próprio na VPS, domínio e hardening documentados em [RELATORIO-SEGURANCA-v0.1.2.md](RELATORIO-SEGURANCA-v0.1.2.md); instalação de binários posteriores e limites atuais precisam de confirmação operacional, não inferir a partir da release. |
 
 ### Critérios de liberação e próximos passos
 
-- [ ] Aguardar o resultado da execução 49140636987 e verificar a suíte obrigatória no commit efetivamente distribuído; o HEAD aacb79835b4dd4ed9beb5a40f0bd24f464ca4026 acrescentou verificações de regressão e precisa de validação própria antes de nova publicação.
+- [x] Conferir execução 49140636987 e logs Windows, áudio e atualização do SHA `d89e453`; sucesso do CI confirmado, T06 e T17 permanecem físicos.
+- [ ] Executar CI Windows e Android no HEAD atualizado de `fix/android-play-protect`, que inclui gates de regressão posteriores. O conector não oferece dispatch novo: iniciar pela aba Actions com `run-tests` marcado, `reuse-run-id` vazio, e no Windows `publish-tag` e IDs Android vazios. Não publicar. Conferir o SHA resultante.
+- [ ] Antes de eventual publicação conjunta 0.1.5, verificar versionamento Android: o workflow ainda declara VERSION 0.1.4-alpha e VERSION_CODE 104; não rotular esses APKs como 0.1.5 sem decisão e validação correspondentes.
 - [x] Registrar o relato do responsável: acesso remoto, vídeo, voz, texto, transferência de arquivos, copiar e colar funcionaram. A versão identificada no técnico foi 0.1.3; não transferir automaticamente a aprovação para 0.1.4/0.1.5. O registro chama vídeo de imagem da tela; confirmar separadamente se houve chamada por câmera, caso essa função seja alegada.
 - [ ] Repetir os testes em redes diferentes (identificar P2P/Relay), chamadas de pelo menos 10 minutos e demais cenários físicos do roteiro. Preservar os logs originais antes de renomear/copiar; não apagar evidências.
 - [ ] Homologar UAC, usuário padrão, bloqueio, logoff, troca de usuário e acesso após reinicialização em máquinas de teste, não em equipamentos clínicos em operação.
