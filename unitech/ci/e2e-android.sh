@@ -19,7 +19,24 @@ b = io.BytesIO(); im.save(b, "JPEG", quality=60)
 print("##CAPTURA", sys.argv[2], base64.b64encode(b.getvalue()).decode())
 PYEOF
 }
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; cp "$OUT/ui.xml" "$OUT/ui-$1.xml" 2>/dev/null; }
+dump_raw() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; }
+dismiss_system_dialogs() { # diálogos do próprio Android do emulador ("... isn't responding")
+  for k in 1 2 3; do
+    dump_raw
+    grep -qE "isn.t responding|não está respondendo" "$OUT/ui.xml" 2>/dev/null || return 0
+    echo "fechando diálogo do sistema (tentativa $k)"
+    python3 - "$OUT/ui.xml" <<'PYEOF' | { read -r x y && [ -n "$x" ] && adb shell input tap "$x" "$y"; }
+import re, sys
+xml = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
+for node in re.findall(r"<node [^>]*>", xml):
+    if re.search(r'(text|content-desc)="(Wait|Aguardar)"', node):
+        x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2); break
+PYEOF
+    sleep 3
+  done
+}
+dump() { dismiss_system_dialogs; dump_raw; cp "$OUT/ui.xml" "$OUT/ui-$1.xml" 2>/dev/null; }
 has() { grep -q "$1" "$OUT/ui.xml" 2>/dev/null; }
 tap_text() { # toca o centro do primeiro nó cujo texto/descrição contém $1
   dump tap
@@ -37,6 +54,8 @@ EOF
 
 . unitech/config/servidor-padrao.env
 adb wait-for-device
+adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+sleep 45  # o launcher do emulador recém-iniciado costuma travar alguns segundos
 adb shell settings put global window_animation_scale 0 >/dev/null 2>&1
 
 # A1 instalação (permissões em tempo de execução concedidas só para automatizar; as permissões
