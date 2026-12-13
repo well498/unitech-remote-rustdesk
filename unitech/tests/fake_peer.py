@@ -31,25 +31,35 @@ def main():
         udp.sendto(m.SerializeToString(), (host, 21116))
 
     # registra e só segue com ID + chave do dispositivo confirmados pelo servidor
+    # (uuid/pk fixos: trocar a cada tentativa faria o servidor responder UUID_MISMATCH)
+    dev_uuid, dev_pk = uuid.uuid4().bytes, os.urandom(32)
     ok = False
-    for _ in range(10):
+    for attempt in range(10):
+        if attempt:
+            time.sleep(3)
         register()
         try:
             r = pb.RendezvousMessage.FromString(udp.recv(4096))
-        except (socket.timeout, OSError):
+        except (socket.timeout, OSError) as e:
+            print(f"tentativa {attempt + 1}: sem resposta ao registro ({e})", flush=True)
             continue
+        print(f"tentativa {attempt + 1}: {r.WhichOneof('union')}", flush=True)
         if r.WhichOneof("union") != "register_peer_response":
             continue
         m = pb.RendezvousMessage()
         m.register_pk.id = peer_id
-        m.register_pk.uuid = uuid.uuid4().bytes
-        m.register_pk.pk = os.urandom(32)
+        m.register_pk.uuid = dev_uuid
+        m.register_pk.pk = dev_pk
         udp.sendto(m.SerializeToString(), (host, 21116))
         try:
             r = pb.RendezvousMessage.FromString(udp.recv(4096))
-        except (socket.timeout, OSError):
+        except (socket.timeout, OSError) as e:
+            print(f"tentativa {attempt + 1}: sem resposta à chave ({e})", flush=True)
             continue
-        if r.WhichOneof("union") == "register_pk_response" and r.register_pk_response.result == 0:
+        kind = r.WhichOneof("union")
+        res = r.register_pk_response.result if kind == "register_pk_response" else None
+        print(f"tentativa {attempt + 1}: {kind} result={res}", flush=True)
+        if kind == "register_pk_response" and res == 0:
             ok = True
             break
     if not ok:
