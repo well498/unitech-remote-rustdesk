@@ -59,3 +59,8 @@ Registro compartilhado entre ChatGPT, Claude e Wellington. Antes de retomar, ler
 - Revisei os cinco documentos de continuidade, os workflows e o histórico de CI. Sem dispatch prévio no SHA `a3051acb0fa5e4ee6aa7e1ed4c27774f59c1447a`. Disparei no Chrome, em `fix/android-play-protect`, [Windows 48](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49158854418) e [Android 14](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49158889560). Testes marcados, todos os demais campos vazios.
 - GitHub Actions retornou ambos em andamento na consulta pelo SHA acima. Checkout inicial aprovado nos dois. Não duplicar disparos. Este registro altera apenas unitech/docs/HISTORICO-CONTINUIDADE.md e é posterior ao SHA da execução.
 - Aguardar resultados, conferir jobs, assinaturas e artefatos antes dos testes físicos. Android ainda declara 0.1.4-alpha (104). A aprovação física anterior continua restrita à 0.1.3 em LAN. Sem publicação ou mudança funcional.
+
+## 13/12/2026 — ChatGPT Work • retomada do Android 14
+
+- Registro anterior em 4563ca2. No SHA a3051ac, [job ARM64 151225086501](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49158889560/job/151225086501), etapa 12, curl HTTP 403 ao buscar xiph/opus v1.5.2 para opus:x64-linux via vcpkg. ARM32 e x64 aprovados, universal e emulador omitidos na primeira tentativa.
+- Solicitei apenas a repetição de jobs com falha da execução 49158889560. GitHub confirmou ARM64 na fila. Windows 49158854418 em compilação. Aguardar e verificar dependentes antes de aprovar. Apenas este histórico modificado, sem alteração de dependências ou áudio.
