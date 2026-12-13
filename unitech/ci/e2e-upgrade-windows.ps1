@@ -87,5 +87,5 @@ $md = @('| ID | Teste | Resultado | Detalhe |', '|---|---|---|---|') + ($Results
 $md | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados-atualizacao.md')
 if ($env:GITHUB_STEP_SUMMARY) { $md | Add-Content $env:GITHUB_STEP_SUMMARY }
 $failed = @($Results | Where-Object { $_.resultado -eq 'REPROVADO' -or ($_.id -in $required -and $_.resultado -ne 'APROVADO') })
-if ($failed.Count -gt 0) { Write-Host "REPROVADOS OU OBRIGATÓRIOS SEM APROVAÇÃO: $(($failed | ForEach-Object { $_.id }) -join ', ')"; exit 1 }
+if ($failed.Count -gt 0) { Write-Host "REPROVADOS OU OBRIGATORIOS SEM APROVACAO: $(($failed | ForEach-Object { $_.id }) -join ', ')"; exit 1 }
 exit 0
