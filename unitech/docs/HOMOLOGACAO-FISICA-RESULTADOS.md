@@ -44,3 +44,7 @@ seguem nas versões de teste para identificar a causa se ela voltar a ocorrer.
   reinicialização (`TESTE-PRIVILEGIOS-ADMINISTRATIVOS.md`).
 - Android em aparelho físico (F1–F9 de `HOMOLOGACAO-FISICA-v0.1.4.md`).
 - Conexão por relay e entre redes diferentes; chamadas acima de 10 minutos.
+
+## 13/12/2026 — Android • relato de Wellington
+
+Após receber o link do APK universal da execução 49158889560, Wellington informou que testou o app e funcionou. Resultado geral positivo. Aparelho, versão instalada e cenários individuais não foram discriminados. Não atribuir aprovação integral a F1–F9 nem ao Windows.
