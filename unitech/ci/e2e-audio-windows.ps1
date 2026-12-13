@@ -265,6 +265,28 @@ $tRx = Get-DiagSum $during 'tecnico' 'rx' $t2
 $tOut = Get-DiagSum $during 'tecnico' 'out_pcm' $t2
 Record 'A6' 'Voz técnico -> cliente (contadores: enviado, recebido, reproduzido)' ($(if ($tTx -gt 0 -and $cRx -gt 0 -and $cOut -gt 0) { 'APROVADO' } else { 'REPROVADO' })) "tecnico.tx_voice=$tTx cliente.rx=$cRx cliente.out_pcm=$cOut"
 Record 'A7' 'Voz cliente -> técnico (contadores: codificado, recebido, reproduzido)' ($(if ($cEnc -gt 0 -and $tRx -gt 0 -and $tOut -gt 0) { 'APROVADO' } else { 'REPROVADO' })) "cliente.enc=$cEnc tecnico.rx=$tRx tecnico.out_pcm=$tOut"
+# Continuidade: o áudio precisa continuar chegando depois de 20 s de chamada (o "portão de
+# silêncio" do RustDesk corta o envio após ~8 s de zeros absolutos; um corte assim passaria nos
+# contadores acima).
+$t2b = $t2.AddSeconds(20)
+$cEnc2 = Get-DiagSum $during 'cliente' 'enc' $t2b
+$tRx2 = Get-DiagSum $during 'tecnico' 'rx' $t2b
+$cRx2 = Get-DiagSum $during 'cliente' 'rx' $t2b
+Record 'A7b' 'Voz contínua nos dois sentidos após 20 s de chamada' ($(if ($cEnc2 -gt 0 -and $tRx2 -gt 0 -and $cRx2 -gt 0) { 'APROVADO' } else { 'REPROVADO' })) "cliente.enc=$cEnc2 tecnico.rx=$tRx2 cliente.rx=$cRx2 (a partir de 20 s)"
+
+# Fase 3: microfone sem sinal (zeros absolutos). Para o tom: o cabo virtual passa a entregar
+# silêncio digital nos dois lados; os dois lados devem avisar em vez de ficar mudos.
+$player.Stop()
+$silentWarnClient = $null; $silentWarnTech = $null
+for ($i = 0; $i -lt 15 -and -not ($silentWarnClient -and $silentWarnTech); $i++) {
+    Start-Sleep 2
+    if (-not $silentWarnClient) { $silentWarnClient = Find-UiaButton '^Microfone do cliente sem sinal$' }
+    if (-not $silentWarnTech) { $silentWarnTech = Find-UiaButton '^Microfone sem sinal$' }
+}
+Shot 'a05-aviso-microfone-sem-sinal'
+Record 'A8' 'Aviso quando o microfone do cliente entrega silêncio absoluto' ($(if ($silentWarnClient) { 'APROVADO' } else { 'REPROVADO' })) ''
+Record 'A8b' 'Aviso quando o microfone do técnico entrega silêncio absoluto' ($(if ($silentWarnTech) { 'APROVADO' } else { 'REPROVADO' })) ''
+foreach ($n in 1..3) { $okBtn = Find-UiaButton '^OK$'; if ($okBtn) { Write-Host ("Fechar aviso: " + (Click-Element $okBtn)); Start-Sleep 1 } }
 $closed2 = Close-VoiceCall 'permitido'
 Start-Sleep 5
 Shot 'a04-chamada-encerrada'

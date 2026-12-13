@@ -1269,6 +1269,20 @@ impl Connection<'_> {
                         });
                         conn.send(msg_out).await;
                     }
+                    if conn.voice_calling
+                        && crate::unitech_audio_diag::take_capture_digital_silence(std::time::Duration::from_secs(6))
+                    {
+                        log::error!("Voice call: the microphone on this computer delivers only digital silence (exact zeros)");
+                        let mut msg_out = Message::new();
+                        msg_out.set_message_box(MessageBox {
+                            msgtype: "nook-nocancel-hasclose".to_owned(),
+                            title: "Microfone do cliente sem sinal".to_owned(),
+                            text: "O microfone do computador remoto está entregando silêncio absoluto (nenhum sinal), por isso a voz do cliente não chega até você. No computador do cliente, confira: microfone não está mudo (tecla de mudo do notebook), o dispositivo de entrada padrão em Configurações > Sistema > Som > Entrada responde ao \"Iniciar teste\", e em Configurações > Privacidade e segurança > Microfone estão ativados \"Acesso ao microfone\" e \"Permitir que aplicativos da área de trabalho acessem o microfone\". Depois reinicie a chamada de voz.".to_owned(),
+                            link: "".to_owned(),
+                            ..Default::default()
+                        });
+                        conn.send(msg_out).await;
+                    }
                     #[cfg(feature = "hwcodec")]
                     conn.update_supported_encoding();
                 }
@@ -5054,6 +5068,7 @@ impl Connection<'_> {
         if let Some(ts) = self.voice_call_request_timestamp.take() {
             let msg = new_voice_call_response(ts.get(), accepted);
             if accepted {
+                crate::unitech_audio_diag::reset_capture_silence();
                 crate::audio_service::set_voice_call_input_device(
                     crate::get_default_sound_input(),
                     false,

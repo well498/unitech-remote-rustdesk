@@ -615,9 +615,16 @@ impl<T: InvokeUiSession> Remote<T> {
             );
             let tx_audio = self.sender.clone();
             let _ = crate::unitech_audio_diag::take_capture_access_denied();
+            crate::unitech_audio_diag::reset_capture_silence();
             std::thread::spawn(move || {
                 let mut mic_denied_notified = false;
                 loop {
+                    if crate::unitech_audio_diag::take_capture_digital_silence(
+                        std::time::Duration::from_secs(6),
+                    ) {
+                        log::error!("Voice call: the microphone on this computer delivers only digital silence (exact zeros)");
+                        tx_audio.send(Data::VoiceCallMicSilent).ok();
+                    }
                     if !mic_denied_notified
                         && crate::unitech_audio_diag::take_capture_access_denied()
                     {
@@ -1387,6 +1394,14 @@ impl<T: InvokeUiSession> Remote<T> {
                     "custom-nocancel",
                     "Microfone bloqueado",
                     "O Windows negou o acesso ao microfone, por isso o cliente não ouve a sua voz. Abra Configurações > Privacidade e segurança > Microfone, ative \"Acesso ao microfone\" e \"Permitir que aplicativos da área de trabalho acessem o microfone\". Depois encerre e inicie a chamada de voz novamente; se continuar bloqueado, feche e abra o UNITECH Remote Suporte.",
+                    "",
+                );
+            }
+            Data::VoiceCallMicSilent => {
+                self.handler.msgbox(
+                    "custom-nocancel",
+                    "Microfone sem sinal",
+                    "O seu microfone está entregando silêncio absoluto (nenhum sinal), por isso o cliente não ouve a sua voz. Confira: microfone não está mudo (tecla de mudo do notebook), o dispositivo de entrada padrão em Configurações > Sistema > Som > Entrada responde ao \"Iniciar teste\", e em Configurações > Privacidade e segurança > Microfone estão ativados \"Acesso ao microfone\" e \"Permitir que aplicativos da área de trabalho acessem o microfone\". Depois reinicie a chamada de voz.",
                     "",
                 );
             }

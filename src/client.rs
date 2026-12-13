@@ -5069,6 +5069,7 @@ pub enum Data {
     CloseVoiceCall,
     /// UNITECH: the local microphone could not be opened for the voice call (access denied).
     VoiceCallMicDenied,
+    VoiceCallMicSilent,
     ContinueInsecureConnection,
     ResetDecoder(Option<usize>),
     RenameFile((i32, String, String, bool)),

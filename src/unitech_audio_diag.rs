@@ -37,10 +37,16 @@ static ERRORS: AtomicU64 = AtomicU64::new(0);
 /// Set when opening the capture device failed because Windows refused access (microphone
 /// privacy: "Let desktop apps access your microphone" off for this user).
 static CAPTURE_ACCESS_DENIED: AtomicBool = AtomicBool::new(false);
+/// Set after the "digital silence" warning was raised for the current voice call.
+static SILENCE_NOTIFIED: AtomicBool = AtomicBool::new(false);
 
 lazy_static::lazy_static! {
     static ref LEVEL: Mutex<Level> = Default::default();
     static ref LAST_REPORT: Mutex<Option<Instant>> = Default::default();
+    /// Start of the current run of captured blocks that are exactly zero (no signal at all).
+    /// A working microphone always carries some noise; pure zeros mean Windows or the driver is
+    /// feeding silence (privacy block, muted/disabled endpoint, wrong default input device).
+    static ref ZERO_SINCE: Mutex<Option<Instant>> = Default::default();
 }
 
 /// Captured PCM (any input device: microphone during a voice call, loopback otherwise).
@@ -60,6 +66,32 @@ pub fn on_capture(samples: &[f32]) {
         l.n += samples.len() as u64;
         l.peak = l.peak.max(peak);
     }
+    if let Ok(mut z) = ZERO_SINCE.try_lock() {
+        if peak != 0.0 {
+            *z = None;
+        } else if z.is_none() {
+            *z = Some(Instant::now());
+        }
+    }
+}
+
+/// Start of a voice call: forget earlier silence (e.g. a silent loopback before the call).
+pub fn reset_capture_silence() {
+    if let Ok(mut z) = ZERO_SINCE.lock() {
+        *z = None;
+    }
+    SILENCE_NOTIFIED.store(false, Ordering::Relaxed);
+}
+
+/// `true` once per voice call when the capture device has delivered nothing but exact zeros for
+/// at least `min`. RustDesk's noise gate stops sending after ~8 s of zeros, so without this the
+/// other side just hears nothing.
+pub fn take_capture_digital_silence(min: Duration) -> bool {
+    let silent = match ZERO_SINCE.lock() {
+        Ok(z) => z.map_or(false, |t| t.elapsed() >= min),
+        Err(_) => false,
+    };
+    silent && !SILENCE_NOTIFIED.swap(true, Ordering::Relaxed)
 }
 
 /// Called once per captured packet on the encoder thread (also for silence that the noise gate
@@ -190,6 +222,21 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn digital_silence_is_reported_once_per_call() {
+        reset_capture_silence();
+        on_capture(&[0.0; 480]);
+        std::thread::sleep(Duration::from_millis(30));
+        on_capture(&[0.0; 480]);
+        assert!(take_capture_digital_silence(Duration::from_millis(20)));
+        assert!(!take_capture_digital_silence(Duration::from_millis(20)));
+        reset_capture_silence();
+        on_capture(&[0.0; 480]);
+        std::thread::sleep(Duration::from_millis(30));
+        on_capture(&[0.001; 480]);
+        assert!(!take_capture_digital_silence(Duration::from_millis(20)));
+    }
 
     #[test]
     fn level_in_dbfs() {
