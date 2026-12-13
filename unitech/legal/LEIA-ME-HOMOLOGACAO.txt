@@ -19,8 +19,10 @@ Arquivos:
   UNITECH-Remote-Licencas.zip            AGPL-3.0, avisos e licenças de terceiros
   SHA256SUMS.txt                         hashes SHA-256
 
-Servidor: esta versão já vem configurada com o servidor UNITECH (189.24.32.140) e a sua chave
-pública. Não é preciso configurar nada em Configurações > Rede.
+Servidor: esta versão já vem configurada com o servidor UNITECH (remote.unitechmedical.com.br)
+e a sua chave pública. Não há nada a configurar: a tela principal mostra "Conectado à rede
+UNITECH". O servidor só pode ser trocado por um administrador (política do Windows; ver
+unitech/docs/SERVIDOR-PADRAO.md no código-fonte).
 
 INSTALAÇÃO RÁPIDA
   1. Confira o SHA-256 (acima).
