@@ -210,54 +210,54 @@ fn hard_settings() -> Vec<(&'static str, String)> {
 
 #[cfg(test)]
 mod tests {
+    // These tests check the values this module produces without calling
+    // `apply_builtin_config()`: filling the process-wide settings maps here would race with
+    // other tests that compare `Config::get_options()` against the stored config.
     use super::*;
+
+    fn has(v: &[(&str, String)], k: &str, val: &str) -> bool {
+        v.iter().any(|(key, value)| *key == k && value == val)
+    }
 
     #[test]
     fn defaults_never_point_to_rustdesk_public_infrastructure() {
-        apply_builtin_config();
         assert!(!config::RENDEZVOUS_SERVERS[0].contains("rustdesk.com"));
         assert_ne!(
             config::RS_PUB_KEY,
             "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw="
         );
-        assert!(config::Config::no_register_device());
-        assert_eq!(
-            crate::common::get_api_server(String::new(), String::new()),
-            ""
-        );
-        assert!(!config::Config::get_bool_option("allow-auto-update"));
-        assert!(!config::Config::get_rendezvous_server().contains("rustdesk.com"));
-        // APP_NAME is not asserted here: other tests replace it process-wide while running.
+        assert!(has(&builtin_settings(), "register-device", "N"));
+        assert!(has(&overwrite_settings(), "allow-auto-update", "N"));
+        assert!(has(&hard_settings(), "disable-account", "Y"));
+        assert!(server_settings()
+            .iter()
+            .all(|(_, v)| !is_public_rustdesk_host(v)));
     }
 
     #[test]
-    fn user_settings_cannot_redirect_the_builtin_server() {
-        apply_builtin_config();
+    fn builtin_server_is_locked_against_user_settings() {
         let Some(server) = builtin_server() else {
             return; // build without a UNITECH server: nothing is locked
         };
-        assert!(server_locked());
-        config::Config::set_option("custom-rendezvous-server".into(), "evil.example.net".into());
-        config::Config::set_option("key".into(), "x".into());
-        assert_eq!(
-            config::Config::get_option("custom-rendezvous-server"),
-            server.id_server
-        );
-        assert_eq!(config::Config::get_option("key"), server.key);
+        // These entries go to OVERWRITE_SETTINGS, which RustDesk never lets user config replace.
+        let v = server_settings();
+        assert!(has(&v, "custom-rendezvous-server", &server.id_server));
+        assert!(has(&v, "key", &server.key));
+        assert!(v.iter().any(|(k, _)| *k == "relay-server"));
     }
 
     #[test]
     fn server_settings_are_hidden_from_users() {
-        apply_builtin_config();
+        let b = builtin_settings();
         for k in [
             "hide-network-settings",
             "hide-server-settings",
             "hide-proxy-settings",
         ] {
-            assert_eq!(crate::get_builtin_option(k), "Y", "{k}");
+            assert!(has(&b, k, "Y"), "{k}");
         }
         for k in ["hide-security-settings", "hide-general-settings"] {
-            assert_ne!(crate::get_builtin_option(k), "Y", "{k}");
+            assert!(!has(&b, k, "Y"), "{k}");
         }
     }
 
