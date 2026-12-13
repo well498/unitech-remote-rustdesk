@@ -9,7 +9,16 @@ echo "| ID | Teste | Resultado | Detalhe |" > "$RES"; echo "|---|---|---|---|" >
 FAIL=0
 rec() { echo "[$3] $1 $2 $4"; echo "| $1 | $2 | $3 | ${4//|//} |" >> "$RES"; [ "$3" = "REPROVADO" ] && FAIL=1; return 0; }
 chk() { if [ "$3" = 1 ]; then rec "$1" "$2" APROVADO "$4"; else rec "$1" "$2" REPROVADO "$4"; fi; }
-shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; }
+shot() {
+  adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null
+  python3 - "$OUT/$1.png" "$1" <<'PYEOF' 2>/dev/null
+import base64, io, sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB"); im.thumbnail((360, 720))
+b = io.BytesIO(); im.save(b, "JPEG", quality=60)
+print("##CAPTURA", sys.argv[2], base64.b64encode(b.getvalue()).decode())
+PYEOF
+}
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; cp "$OUT/ui.xml" "$OUT/ui-$1.xml" 2>/dev/null; }
 has() { grep -q "$1" "$OUT/ui.xml" 2>/dev/null; }
 tap_text() { # toca o centro do primeiro nó cujo texto/descrição contém $1
@@ -62,7 +71,7 @@ tap_text 'ID Remoto'; sleep 2
 adb shell input text "$PEER"; sleep 1
 shot 02-id-digitado
 dump id-digitado
-echo "--- textos na tela após digitar o ID:"; grep -o 'text="[^"]*"' "$OUT/ui.xml" | sort -u | head -30
+echo "--- textos na tela após digitar o ID:"; grep -oE '(text|content-desc|class|bounds)="[^"]*"' "$OUT/ui.xml" | paste - - - - | grep -v 'text="" content-desc="" class="android.view.View"' | head -40
 adb shell input keyevent 66
 sleep 6
 dump apos-enter
@@ -81,7 +90,7 @@ fi
 for i in $(seq 1 40); do [ -s "$OUT/peer-eventos.txt" ] && break; sleep 1; done
 shot 03-conectando
 dump conectando
-echo "--- textos na tela ao conectar:"; grep -o 'text="[^"]*"' "$OUT/ui.xml" | sort -u | head -30
+echo "--- textos na tela ao conectar:"; grep -oE '(text|content-desc|class|bounds)="[^"]*"' "$OUT/ui.xml" | paste - - - - | grep -v 'text="" content-desc="" class="android.view.View"' | head -40
 echo "--- dispositivo simulado:"; cat "$OUT/fake-peer.log"
 echo "--- log do aplicativo (rede):"; adb logcat -d | grep -iE "rendezvous|punch|relay|connect|hbb|21116|unitech" | tail -40
 ev=$(head -3 "$OUT/peer-eventos.txt" 2>/dev/null | tr '\n' ' ')
