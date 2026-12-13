@@ -76,3 +76,9 @@ Registro compartilhado entre ChatGPT, Claude e Wellington. Antes de retomar, ler
 
 - Relato positivo do app registrado em HOMOLOGACAO-FISICA-RESULTADOS.md (45a1e317fec58e95a2dbd67ebba8b08207e62dab). F1–F9 sem detalhamento.
 - Após confirmar ausência de execução concorrente, iniciei [Windows 49](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49169177675) no Chrome com testes marcados, sem publicação. Scripts 9abf809705bd2c3fe788f0447bb4fa989e3c124d, binários de 49158854418 (a3051ac), artefato 16698196415. Aguardar atualização, voz e homologação antes da entrega. Apenas documentação alterada neste registro.
+
+## 13/12/2026 — ChatGPT Work • Windows 49 aprovado no CI
+
+- Seguimento de 2784a79. [Execução 49169177675](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49169177675) success. Os três logs confirmam scripts 9abf809 e SHA-256 do ZIP 412d0a4b6e929e111d1d88cfce3654cde2b28bd0135ffca1d6e3bd515180ad83 do [pacote Windows 48](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49158854418/artifacts/16698196415), binários a3051ac.
+- Job 151255714974 aprovou 20 verificações, inclusive P1–P4. T06 (aceite) e T17 (relay) inconclusivos. Voz 151255715246 aprovou 11 verificações incluindo A7b/A8/A8b/A9. Atualização 151255715295 aprovou U0–U8 de 0.1.2 e 0.1.3. Correções de sintaxe validadas.
+- Entrega para teste interno, sem assinatura comercial ou release. Aguardar teste físico do MSI em dois PCs, UAC, bloqueio, reinício, pré-login, redes distintas e voz prolongada. Somente HISTORICO-CONTINUIDADE.md alterado nesta etapa.
