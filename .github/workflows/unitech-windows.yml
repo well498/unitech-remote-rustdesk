@@ -582,8 +582,10 @@ jobs:
           cp LICENCE lic/LICENCA-AGPL-3.0.txt && cp unitech/legal/NOTICE.md lic/
           (cd lic && zip -qr ../release/UNITECH-Remote-Suporte-Licencas.zip .)
           cp unitech/legal/LEIA-ME-HOMOLOGACAO.txt release/
-          for d in RELATORIO-REGRESSAO-v0.1.4 RELATORIO-SEGURANCA-ANDROID HOMOLOGACAO-FISICA-v0.1.4; do
-            [ -f "unitech/docs/$d.md" ] && cp "unitech/docs/$d.md" release/
+          docs="RELATORIO-REGRESSAO-v${UNITECH_VERSION%-*} DIAGNOSTICO-AUDIO HOMOLOGACAO-FISICA-v0.1.4"
+          [ -n "${{ inputs.android-run-id }}" ] && docs="$docs RELATORIO-SEGURANCA-ANDROID"
+          for d in $docs; do
+            if [ -f "unitech/docs/$d.md" ]; then cp "unitech/docs/$d.md" release/; fi
           done
           (cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
 

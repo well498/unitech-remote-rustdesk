@@ -124,3 +124,39 @@ Proposta, usando a mesma biblioteca de captura (cpal) e o cálculo de nível que
    que já existem (o nível captado localmente e a chegada de áudio do outro lado).
 Limitação: no programa instalado, o teste da tela de configurações capta como usuário, e a
 chamada capta como SYSTEM. Por isso o item 2 e o registro `[audio-env]` continuam necessários.
+
+## Reclassificação: falha intermitente (13/12/2026, 14:27)
+Novo teste físico, **sem reinstalar nem atualizar** (mesma 0.1.3, mesmos computadores, mesmos
+microfones): a voz funcionou nos dois sentidos.
+
+Comparação dos registros do técnico (desktop-svb9753 ↔ JV, desktop-3qf85g7):
+
+| | Chamadas com falha (08:05–08:07) | Chamadas que funcionaram (12:58–13:13) |
+|---|---|---|
+| Conexão | Direta na rede local (`is_local: true`, TCP punch) | **A mesma**: direta na rede local |
+| Microfone do técnico | Grupo de microfones (Intel Smart Sound), −35 a −60 dBFS, ~500 blocos/5 s | Igual |
+| Abertura da captura | `Input device` → `Default output format` → envio no 1º intervalo | Igual, mesma ordem e tempos |
+| Áudio do sistema do JV antes da chamada | Contínuo (~550/5 s) | Contínuo (~550/5 s) |
+| Voz do JV | 801 blocos de zero absoluto e corte (3 vezes) | Contínua por 5 min, 3 min e 1 min (~500/5 s) |
+| Reabertura da captura do JV (áudio desligado/ligado às 08:06, nova sessão às 08:07) | **Não recuperou**: de novo 801 blocos de zeros | — |
+| Situação do PC do JV | Aparecia **offline** às 07:42 e voltou pouco antes das 08:04 | Ligado havia horas |
+
+Conclusões:
+- **A conexão (P2P × relay) está descartada como causa:** as chamadas que funcionaram também foram
+  diretas na rede local.
+- A inicialização da chamada e a abertura dos dispositivos foram iguais nos dois casos, do lado
+  do técnico.
+- No PC do JV, o microfone entregou zeros por **pelo menos 2,5 minutos, logo depois que o
+  computador voltou a ficar online**, e reabrir a captura não resolveu. Horas depois, tudo
+  funcionou sem nenhuma mudança no programa.
+- Hipótese mais provável, **ainda não comprovada**: um estado temporário do microfone ou do
+  Windows no PC do JV depois de ligar ou acordar. Exemplos: driver Intel Smart Sound ainda
+  iniciando, microfone mudo, privacidade. Só os registros do próprio PC do JV, com a linha
+  `[audio-env]` da 0.1.5, confirmam ou descartam isso.
+- **Recuperação automática:** a reabertura já foi testada na prática (desligar/ligar áudio e nova
+  sessão) e não recuperou. Reiniciar a captura automaticamente não teria resolvido esse episódio,
+  então o motor de áudio original fica mantido. O aviso de "sem sinal" e o diagnóstico continuam.
+
+Próximo teste que distingue as hipóteses: com a 0.1.5 nos dois PCs, ligar o PC do cliente a frio
+(e também acordá-lo da suspensão) e iniciar uma chamada nos primeiros 5 minutos. Repetir após
+30 minutos. Guardar os registros dos dois lados.
