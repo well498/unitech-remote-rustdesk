@@ -12,9 +12,13 @@ on:
         description: "Testar o APK no emulador Android (instalação, abertura, registro no servidor)"
         type: boolean
         default: true
+      reuse-run-id:
+        description: "Somente testes, reaproveitando os APKs desta execução anterior (ID)"
+        type: string
+        default: ""
 
 concurrency:
-  group: unitech-android-${{ github.ref }}
+  group: unitech-android-${{ github.ref }}-${{ inputs.reuse-run-id || 'build' }}
   cancel-in-progress: true
 
 permissions:
@@ -32,12 +36,14 @@ env:
 
 jobs:
   generate-bridge:
+    if: ${{ !inputs.reuse-run-id }}
     uses: ./.github/workflows/bridge.yml
     with:
       use-cache: false
 
   build-android:
     needs: [generate-bridge]
+    if: ${{ !inputs.reuse-run-id }}
     name: APK ${{ matrix.job.arch }}
     runs-on: ubuntu-24.04
     strategy:
@@ -188,6 +194,7 @@ jobs:
 
   build-android-universal:
     needs: [build-android]
+    if: ${{ !inputs.reuse-run-id }}
     name: APK universal
     runs-on: ubuntu-24.04
     steps:
@@ -283,9 +290,12 @@ jobs:
 
   test-android:
     needs: [build-android]
-    if: ${{ inputs.run-tests }}
+    if: ${{ !cancelled() && inputs.run-tests && (needs.build-android.result == 'success' || inputs.reuse-run-id) }}
     name: Testes no emulador Android
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -302,6 +312,8 @@ jobs:
         with:
           name: unitech-remote-suporte-android-x64
           path: ./apk
+          run-id: ${{ inputs.reuse-run-id || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Test tools
         run: python3 -m pip install --quiet protobuf grpcio-tools

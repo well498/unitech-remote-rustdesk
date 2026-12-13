@@ -61,9 +61,29 @@ PEER=$(cat "$OUT/peer-id.txt" 2>/dev/null)
 tap_text 'ID Remoto'; sleep 2
 adb shell input text "$PEER"; sleep 1
 shot 02-id-digitado
+dump id-digitado
+echo "--- textos na tela após digitar o ID:"; grep -o 'text="[^"]*"' "$OUT/ui.xml" | sort -u | head -30
 adb shell input keyevent 66
+sleep 6
+dump apos-enter
+if ! [ -s "$OUT/peer-eventos.txt" ]; then
+  # Enter pode não enviar em alguns teclados: toca a seta "conectar" (à direita do campo do ID)
+  python3 - "$OUT/ui.xml" <<'PYEOF' | { read -r x y && [ -n "$x" ] && echo "tocando seta em $x,$y" && adb shell input tap "$x" "$y"; }
+import re, sys
+xml = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
+for node in re.findall(r"<node [^>]*>", xml):
+    if 'class="android.widget.EditText"' in node:
+        x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+        print(x2 + 75, (y1 + y2) // 2)
+        break
+PYEOF
+fi
 for i in $(seq 1 40); do [ -s "$OUT/peer-eventos.txt" ] && break; sleep 1; done
 shot 03-conectando
+dump conectando
+echo "--- textos na tela ao conectar:"; grep -o 'text="[^"]*"' "$OUT/ui.xml" | sort -u | head -30
+echo "--- dispositivo simulado:"; cat "$OUT/fake-peer.log"
+echo "--- log do aplicativo (rede):"; adb logcat -d | grep -iE "rendezvous|punch|relay|connect|hbb|21116|unitech" | tail -40
 ev=$(head -3 "$OUT/peer-eventos.txt" 2>/dev/null | tr '\n' ' ')
 chk A4 "Android alcança o servidor UNITECH com a chave correta e o pedido de conexão é encaminhado" "$([ -n "$ev" ] && echo 1 || echo 0)" "servidor=$UNITECH_ID_SERVER destino=$PEER eventos: $ev"
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
