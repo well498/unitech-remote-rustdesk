@@ -336,6 +336,9 @@ $audioLines = @(Get-ChildItem $final -Recurse -File -ErrorAction SilentlyContinu
 $audioLines | Select-Object -Last 200 | ForEach-Object { Write-Host $_ }
 $audioLines | Set-Content -Encoding UTF8 (Join-Path $Out 'linhas-audio.txt')
 Record 'A3' 'Registros de áudio coletados' 'INFORMATIVO' "linhas=$($audioLines.Count)"
+$envLines = @(Get-ChildItem $final -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -ErrorAction SilentlyContinue } | Where-Object { $_ -match '\[audio-env\]' } | Select-Object -Unique)
+$envLines | ForEach-Object { Write-Host $_ }
+Record 'A9' 'Diagnóstico do ambiente de captura registrado (conta, dispositivos, mudo, privacidade)' ($(if ($envLines.Count -ge 2 -and ($envLines -match 'mudo_no_windows=SIM').Count -ge 1) { 'APROVADO' } else { 'REPROVADO' })) "linhas=$($envLines.Count)"
 # Os dois avisos chegam à mesma janela de sessão quase ao mesmo tempo e o segundo substitui o
 # primeiro na tela; a detecção do lado do técnico é conferida no registro dele.
 $techSilent = @($audioLines | Where-Object { $_ -match 'io_loop\.rs.*digital silence' })

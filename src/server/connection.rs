@@ -1273,6 +1273,8 @@ impl Connection<'_> {
                         && crate::unitech_audio_diag::take_capture_digital_silence(std::time::Duration::from_secs(6))
                     {
                         log::error!("Voice call: the microphone on this computer delivers only digital silence (exact zeros)");
+                        #[cfg(windows)]
+                        crate::unitech_audio_env::log_capture_environment("microfone sem sinal (cliente)");
                         let mut msg_out = Message::new();
                         msg_out.set_message_box(MessageBox {
                             msgtype: "nook-nocancel-hasclose".to_owned(),
@@ -5069,6 +5071,8 @@ impl Connection<'_> {
             let msg = new_voice_call_response(ts.get(), accepted);
             if accepted {
                 crate::unitech_audio_diag::reset_capture_silence();
+                #[cfg(windows)]
+                crate::unitech_audio_env::log_capture_environment("chamada de voz aceita (cliente)");
                 crate::audio_service::set_voice_call_input_device(
                     crate::get_default_sound_input(),
                     false,

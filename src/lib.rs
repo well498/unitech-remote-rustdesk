@@ -23,6 +23,8 @@ pub use self::rendezvous_mediator::*;
 pub mod common;
 pub mod unitech;
 pub mod unitech_audio_diag;
+#[cfg(windows)]
+pub mod unitech_audio_env;
 #[cfg(not(any(target_os = "ios")))]
 pub mod ipc;
 #[cfg(not(any(
