@@ -27,6 +27,14 @@ definitiva em um computador sob seu controle:
 
 Nunca envie a chave ou a senha por e-mail, chat ou repositório.
 
+6. **Registro na verificação de desenvolvedor do Android** (obrigatório no Brasil desde 30/09/2026
+   para instalar fora de lojas): na conta de organização da UNITECH (Play Console ou Android
+   Developer Console, ver `PLAY-PROTECT-ANDROID.md`), registre o identificador
+   `br.com.unitechbrasil.remotesuporte` com o certificado desta chave. Todos os APKs (arm64, arm32,
+   universal e, na Google Play, a variante `controle`) devem usar **a mesma chave**.
+   Na Google Play, ative a assinatura de apps do Google Play enviando esta mesma chave como chave de
+   assinatura do app, para que a versão da loja e a de download direto se atualizem entre si.
+
 ## Backup e recuperação
 - Duas cópias do `.jks` + senha em locais separados (ex.: cofre de senhas da empresa e mídia
   offline guardada), com acesso restrito a responsáveis nomeados.
@@ -38,4 +46,7 @@ Nunca envie a chave ou a senha por e-mail, chat ou repositório.
 - O GitHub Actions usa somente os segredos acima; a chave existe apenas em arquivo temporário
   durante a assinatura (`unitech/ci/assinar-apk.sh`) e nunca entra no repositório.
 - Sem os segredos, o build gera APKs `-TESTE` assinados com chave de depuração — **não distribuir**.
+  A chave de depuração muda a cada build e a cada APK: um `-TESTE` não atualiza outro nem a versão
+  oficial (é preciso desinstalar antes).
+- Com a chave oficial, o `apksigner` assina nos esquemas v1, v2 e v3.
 - Impressão digital da chave de homologação atual: `67:E9:D9:76:38:0E:36:BC:51:68:3B:3D:BF:0F:28:ED:1E:00:9E:88:E1:39:B3:EE:67:78:84:44:04:9C:4F:F0`.
