@@ -39,8 +39,12 @@ Nunca envie a chave ou a senha por e-mail, chat ou repositório.
 - Duas cópias do `.jks` + senha em locais separados (ex.: cofre de senhas da empresa e mídia
   offline guardada), com acesso restrito a responsáveis nomeados.
 - Teste de recuperação anual: restaurar a cópia e conferir a impressão digital.
-- Se a chave vazar: gerar nova chave, publicar o aplicativo com outro identificador e pedir aos
-  usuários para trocar (o Android não aceita troca de chave para o mesmo aplicativo).
+- Se a chave vazar: gerar nova chave e fazer a rotação pelo esquema de assinatura v3
+  (`apksigner rotate` + `--lineage`, aceito a partir do Android 9), atualizar o certificado no
+  registro de desenvolvedor e, para aparelhos com Android 8 ou anterior, publicar com outro
+  identificador.
+- No formato PKCS12, use a mesma senha para o arquivo e para a chave
+  (`ANDROID_KEYSTORE_PASSWORD` = `ANDROID_KEY_PASSWORD`).
 
 ## Continuidade das atualizações
 - O GitHub Actions usa somente os segredos acima; a chave existe apenas em arquivo temporário

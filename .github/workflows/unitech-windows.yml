@@ -574,13 +574,17 @@ jobs:
           (cd artifacts/unitech-remote-testes-audio-windows-atual && zip -qr ../../release/UNITECH-Remote-Suporte-Testes-Chat-de-Voz.zip .)
           (cd artifacts/unitech-remote-testes-atualizacao-windows-atual && zip -qr ../../release/UNITECH-Remote-Suporte-Testes-Atualizacao.zip .)
           if [ -d artifacts-android ]; then
-            find artifacts-android -name 'UNITECH-Remote-Suporte-Android-*.apk' -exec cp {} release/ \;
+            # x64 só serve ao emulador dos testes; a variante Controle nunca entra na release
+            find artifacts-android -name 'UNITECH-Remote-Suporte-Android-*.apk' ! -name '*-x64*' ! -name '*CONTROLE*' -exec cp {} release/ \;
             [ -d artifacts-android/unitech-remote-suporte-testes-android ] && (cd artifacts-android/unitech-remote-suporte-testes-android && zip -qr ../../release/UNITECH-Remote-Suporte-Testes-Android.zip .)
           fi
           mkdir -p lic && cp -r artifacts/unitech-remote-windows-x64-dist/licencas/* lic/ && cp -r artifacts/unitech-checks-linux/licencas/* lic/ 2>/dev/null || true
           cp LICENCE lic/LICENCA-AGPL-3.0.txt && cp unitech/legal/NOTICE.md lic/
           (cd lic && zip -qr ../release/UNITECH-Remote-Suporte-Licencas.zip .)
           cp unitech/legal/LEIA-ME-HOMOLOGACAO.txt release/
+          for d in RELATORIO-REGRESSAO-v0.1.4 RELATORIO-SEGURANCA-ANDROID HOMOLOGACAO-FISICA-v0.1.4; do
+            [ -f "unitech/docs/$d.md" ] && cp "unitech/docs/$d.md" release/
+          done
           (cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - name: Publish pre-release
@@ -589,7 +593,9 @@ jobs:
           TAG: ${{ inputs.publish-tag || github.ref_name }}
         run: |
           {
-            echo "**UNITECH Remote $TAG — versão de homologação (pré-release).**"
+            echo "**UNITECH Remote $TAG — versão de TESTE para homologação interna (pré-release). Não distribuir a clientes.**"
+            echo
+            echo "A versão anterior aprovada continua disponível nas releases anteriores para comparação e recuperação."
             echo
             echo "⚠️ Executáveis **NÃO ASSINADOS DIGITALMENTE**: o Windows SmartScreen e antivírus podem exibir alertas. Confira o SHA-256 antes de executar."
             if ls release/*-TESTE.apk >/dev/null 2>&1; then
@@ -607,7 +613,7 @@ jobs:
           } > notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release/* --clobber
-            gh release edit "$TAG" --prerelease --title "UNITECH Remote $TAG (homologação)" --notes-file notes.md
+            gh release edit "$TAG" --prerelease --title "UNITECH Remote Suporte $TAG (TESTE - homologação interna)" --notes-file notes.md
           else
-            gh release create "$TAG" release/* --target "$GITHUB_SHA" --prerelease --title "UNITECH Remote $TAG (homologação)" --notes-file notes.md
+            gh release create "$TAG" release/* --target "$GITHUB_SHA" --prerelease --title "UNITECH Remote Suporte $TAG (TESTE - homologação interna)" --notes-file notes.md
           fi
