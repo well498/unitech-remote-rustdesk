@@ -1,7 +1,7 @@
 # Relatório de regressão — UNITECH Remote Suporte v0.1.4-alpha (homologação interna)
 
 Base de comparação: v0.1.3-alpha (mantida publicada para comparação e recuperação).
-Build Windows: GitHub Actions 49102832669, testes repetidos em 49112425259. Build Android: 49101308358.
+Build Windows: GitHub Actions 49102832669, testes repetidos em 49112425259. Build Android: 49127553774 (mesmo código do build Windows).
 
 ## O que mudou da 0.1.3 para a 0.1.4
 | Área | Mudança | Arquivos |
