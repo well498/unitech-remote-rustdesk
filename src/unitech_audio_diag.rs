@@ -47,6 +47,7 @@ lazy_static::lazy_static! {
     /// A working microphone always carries some noise; pure zeros mean Windows or the driver is
     /// feeding silence (privacy block, muted/disabled endpoint, wrong default input device).
     static ref ZERO_SINCE: Mutex<Option<Instant>> = Default::default();
+    static ref OPENED_DEVICE: Mutex<Option<(String, bool)>> = Default::default();
 }
 
 /// Captured PCM (any input device: microphone during a voice call, loopback otherwise).
@@ -73,6 +74,25 @@ pub fn on_capture(samples: &[f32]) {
             *z = Some(Instant::now());
         }
     }
+}
+
+/// Device the capture stream was actually opened on: (name, loopback of an output device).
+pub fn opened_capture_device() -> Option<(String, bool)> {
+    OPENED_DEVICE.lock().ok().and_then(|d| d.clone())
+}
+
+/// Called by the audio service with the device it really opened (after name lookup and any
+/// fallback). During a voice call the capture environment of that device is logged.
+pub fn on_capture_device_opened(name: String, loopback: bool, voice_call: bool) {
+    if let Ok(mut d) = OPENED_DEVICE.lock() {
+        *d = Some((name, loopback));
+    }
+    #[cfg(windows)]
+    if voice_call {
+        crate::unitech_audio_env::log_capture_environment("captura aberta para a chamada de voz");
+    }
+    #[cfg(not(windows))]
+    let _ = voice_call;
 }
 
 /// Start of a voice call: forget earlier silence (e.g. a silent loopback before the call).

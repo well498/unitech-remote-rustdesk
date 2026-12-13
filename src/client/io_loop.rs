@@ -616,8 +616,6 @@ impl<T: InvokeUiSession> Remote<T> {
             let tx_audio = self.sender.clone();
             let _ = crate::unitech_audio_diag::take_capture_access_denied();
             crate::unitech_audio_diag::reset_capture_silence();
-            #[cfg(windows)]
-            crate::unitech_audio_env::log_capture_environment("chamada de voz iniciada (tecnico)");
             std::thread::spawn(move || {
                 let mut mic_denied_notified = false;
                 loop {

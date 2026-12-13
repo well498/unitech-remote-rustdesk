@@ -5071,8 +5071,6 @@ impl Connection<'_> {
             let msg = new_voice_call_response(ts.get(), accepted);
             if accepted {
                 crate::unitech_audio_diag::reset_capture_silence();
-                #[cfg(windows)]
-                crate::unitech_audio_env::log_capture_environment("chamada de voz aceita (cliente)");
                 crate::audio_service::set_voice_call_input_device(
                     crate::get_default_sound_input(),
                     false,

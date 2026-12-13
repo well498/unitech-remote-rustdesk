@@ -423,6 +423,11 @@ mod cpal_impl {
             "Default output device: {}",
             device.name().unwrap_or("".to_owned())
         );
+        crate::unitech_audio_diag::on_capture_device_opened(
+            device.name().unwrap_or_default(),
+            true,
+            super::get_voice_call_input_device().is_some(),
+        );
         let format = device
             .default_output_config()
             .map_err(|e| anyhow!(e))
@@ -468,6 +473,11 @@ mod cpal_impl {
                 .with_context(|| "Failed to get default input device for loopback")?,
         );
         log::info!("Input device: {}", device.name().unwrap_or("".to_owned()));
+        crate::unitech_audio_diag::on_capture_device_opened(
+            device.name().unwrap_or_default(),
+            false,
+            super::get_voice_call_input_device().is_some(),
+        );
         let format = device
             .default_input_config()
             .map_err(|e| anyhow!(e))

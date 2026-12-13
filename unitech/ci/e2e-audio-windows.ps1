@@ -338,7 +338,12 @@ $audioLines | Set-Content -Encoding UTF8 (Join-Path $Out 'linhas-audio.txt')
 Record 'A3' 'Registros de áudio coletados' 'INFORMATIVO' "linhas=$($audioLines.Count)"
 $envLines = @(Get-ChildItem $final -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -ErrorAction SilentlyContinue } | Where-Object { $_ -match '\[audio-env\]' } | Select-Object -Unique)
 $envLines | ForEach-Object { Write-Host $_ }
-Record 'A9' 'Diagnóstico do ambiente de captura registrado (conta, dispositivos, mudo, privacidade)' ($(if ($envLines.Count -ge 2 -and ($envLines -match 'mudo_no_windows=SIM').Count -ge 1) { 'APROVADO' } else { 'REPROVADO' })) "linhas=$($envLines.Count)"
+# O diagnóstico precisa identificar o dispositivo REAL da captura (não só o padrão do Windows) e,
+# com o microfone silenciado, apontar o mudo nesse dispositivo (parte antes de "|").
+$realOk = @($envLines | Where-Object { $_ -match "dispositivo_real='CABLE Output[^']*' tipo=microfone id=\{0\.0\.1" })
+$realMuted = @($envLines | Where-Object { ($_ -split '\|')[0] -match 'dispositivo_real=.*mudo_no_windows=SIM' })
+$inconclusive = @($envLines | Where-Object { $_ -match 'inconclusivo' })
+Record 'A9' 'Diagnóstico identifica o dispositivo real da captura (id, estado, mudo, volume) separado do padrão do Windows' ($(if ($realOk.Count -ge 2 -and $realMuted.Count -ge 1 -and $inconclusive.Count -eq 0) { 'APROVADO' } else { 'REPROVADO' })) "linhas=$($envLines.Count) real_identificado=$($realOk.Count) real_mudo=$($realMuted.Count) inconclusivos=$($inconclusive.Count)"
 # Os dois avisos chegam à mesma janela de sessão quase ao mesmo tempo e o segundo substitui o
 # primeiro na tela; a detecção do lado do técnico é conferida no registro dele.
 $techSilent = @($audioLines | Where-Object { $_ -match 'io_loop\.rs.*digital silence' })
