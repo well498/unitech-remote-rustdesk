@@ -126,7 +126,11 @@ echo "--- dispositivo simulado:"; cat "$OUT/fake-peer.log"
 echo "--- log do aplicativo (rede):"; adb logcat -d | grep -iE "rendezvous|punch|relay|connect|hbb|21116|unitech" | tail -40
 ev=$(head -3 "$OUT/peer-eventos.txt" 2>/dev/null | tr '\n' ' ')
 chk A4 "Android alcança o servidor UNITECH com a chave correta e o pedido de conexão é encaminhado" "$([ -n "$ev" ] && echo 1 || echo 0)" "servidor=$UNITECH_ID_SERVER destino=$PEER eventos: $ev"
-adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
+# o dispositivo simulado não completa a sessão: aguarda o aviso de falha e fecha a sessão
+for i in $(seq 1 12); do dump_raw; grep -qE '"(OK|Cancelar)"' "$OUT/ui.xml" && break; sleep 5; done
+tap_text 'OK'; sleep 3
+tap_text 'Cancelar'; sleep 2
+for i in 1 2 3; do dump_raw; grep -q 'Configura' "$OUT/ui.xml" && break; adb shell input keyevent 4; sleep 2; done
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 5
 
 # A5 configurações de infraestrutura ocultas
