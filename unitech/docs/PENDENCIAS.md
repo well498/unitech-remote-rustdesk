@@ -26,6 +26,12 @@ Escopo congelado: Windows e Android, acesso remoto convencional; **sem versão W
 
 Referências: [REGRESSAO-OBRIGATORIA.md](REGRESSAO-OBRIGATORIA.md), [HOMOLOGACAO-FISICA-v0.1.4.md](HOMOLOGACAO-FISICA-v0.1.4.md), [DIAGNOSTICO-AUDIO.md](DIAGNOSTICO-AUDIO.md), [ASSINATURA-ANDROID.md](ASSINATURA-ANDROID.md).
 
+
+
+## 13/12/2026 — confirmação funcional do proprietário (22h18, Brasília)
+
+Wellington confirmou expressamente que todas as oito funcionalidades enumeradas pelo ChatGPT funcionaram: conexão Windows entre computadores; conexão entre redes diferentes; acesso pelo Android; voz e microfone nos dois sentidos; reprodução do áudio remoto; transferência de arquivos; reconexão após reiniciar; atualização sem perder o ID. Resultado: aprovado por relato do proprietário para esses cenários. Versões instaladas, hashes, aparelhos, duração das chamadas e transporte P2P/relay não foram informados; não inferir aprovação de UAC, pré-login, Play Protect ou de todos os casos F1–F9. Causa raiz da antiga intermitência de áudio não comprovada. Não repetir os oito testes por rotina; confirmar apenas evidências específicas restantes antes de liberação comercial. Nenhuma alteração funcional, release ou mudança de infraestrutura autorizada nesta etapa.
+
 ## Histórico — mantido para rastreabilidade
 
 Os itens abaixo representam o estado inicial de 11–12/12 e não devem ser interpretados como pendências atuais (em particular a implantação em Mini PC, substituída pela VPS).
