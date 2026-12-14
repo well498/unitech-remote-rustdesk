@@ -109,15 +109,35 @@ jobs:
             & $reader --file-headers --coff-imports $item | Out-File -Encoding utf8 "legacy-evidence\$name-imports.txt"
             if ($LASTEXITCODE -ne 0) { throw "Import inventory failed: $item" }
           }
+      - name: Verify UNITECH branding source and executable metadata markers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          b = Path("target/release/rustdesk.exe").read_bytes()
+          for text in ("UNITECH Remote Suporte", "UNITECH BRASIL"):
+              assert text.encode("utf-16le") in b, text
+          assert b"remote.unitechmedical.com.br" in b
+          icon = Path("unitech/branding/previa-icone.png").read_bytes()
+          assert icon in b, "UNITECH icon missing"
+          src = Path("src/ui.rs").read_text(encoding="utf-8")
+          assert 'include_bytes!("../unitech/branding/previa-icone.png")' in src
+          assert 'frame.set_title(crate::unitech::PRODUCT_NAME)' in src
+          Path("legacy-evidence/branding-static.txt").write_text(
+              "UNITECH PE metadata, icon bytes, domain and Sciter source checks passed. "
+              "Runtime visual and server-policy verification still required.\n", encoding="utf-8")
+          PY
       - name: Preserve unapproved binaries for isolated lab only
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p legacy-lab
-          cp target/release/rustdesk.exe sciter.dll legacy-lab/
+          cp target/release/rustdesk.exe legacy-lab/UNITECH-Remote.exe
+          cp sciter.dll legacy-lab/
           cp -r legacy-evidence legacy-lab/
           printf '%s\n' 'EXPERIMENTAL - isolated Windows 7 SP1 x86 laboratory only.' 'Not a release, installer or approved portable client. Do not run on customer or clinical systems.' 'Review imports, licenses and dependencies; test in an isolated VM with a local test server before considering distribution.' > legacy-lab/READ-ME-LAB.txt
-          (cd legacy-lab && sha256sum rustdesk.exe sciter.dll > SHA256SUMS.txt)
+          (cd legacy-lab && sha256sum UNITECH-Remote.exe sciter.dll > SHA256SUMS.txt)
       - name: Upload isolated laboratory candidate
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
