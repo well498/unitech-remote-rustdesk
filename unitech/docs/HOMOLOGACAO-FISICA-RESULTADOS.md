@@ -48,3 +48,8 @@ seguem nas versões de teste para identificar a causa se ela voltar a ocorrer.
 ## 13/12/2026 — Android • relato de Wellington
 
 Após receber o link do APK universal da execução 49158889560, Wellington informou que testou o app e funcionou. Resultado geral positivo. Aparelho, versão instalada e cenários individuais não foram discriminados. Não atribuir aprovação integral a F1–F9 nem ao Windows.
+
+
+## 13/12/2026 — confirmação funcional do proprietário (22h18, Brasília)
+
+Wellington confirmou expressamente que todas as oito funcionalidades enumeradas pelo ChatGPT funcionaram: conexão Windows entre computadores; conexão entre redes diferentes; acesso pelo Android; voz e microfone nos dois sentidos; reprodução do áudio remoto; transferência de arquivos; reconexão após reiniciar; atualização sem perder o ID. Resultado: aprovado por relato do proprietário para esses cenários. Versões instaladas, hashes, aparelhos, duração das chamadas e transporte P2P/relay não foram informados; não inferir aprovação de UAC, pré-login, Play Protect ou de todos os casos F1–F9. Causa raiz da antiga intermitência de áudio não comprovada. Não repetir os oito testes por rotina; confirmar apenas evidências específicas restantes antes de liberação comercial. Nenhuma alteração funcional, release ou mudança de infraestrutura autorizada nesta etapa.
