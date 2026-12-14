@@ -14,6 +14,7 @@ Escopo congelado: Windows e Android, acesso remoto convencional; **sem versão W
 
 ### Critérios de liberação e próximos passos
 
+- [ ] Compatibilidade Windows x86: confirmado em captura de msinfo32 do cliente em 14/12/2026, Windows 7 Enterprise SP1 (7601), Dell OptiPlex 990, Core i3-2100, 8 GB instalados / 3,16 GB utilizáveis pelo sistema. MSI x64 recusado. Preparar e homologar cliente x86 separado (Sciter do upstream como candidato), sem alterar Windows do equipamento, sem reduzir proteções do servidor ou afetar builds x64/Android. Testes em VM Windows 7 SP1 x86 isolada, depois bancada autorizada fora de atendimento clínico. Windows XP não faz parte desta aprovação. Nenhum binário x86 disponível ainda.
 - [x] Conferir execução 49140636987 e logs Windows, áudio e atualização do SHA `d89e453`; sucesso do CI confirmado, T06 e T17 permanecem físicos.
 - [ ] Executar CI Windows e Android no HEAD atualizado de `fix/android-play-protect`, que inclui gates de regressão posteriores. O conector não oferece dispatch novo: iniciar pela aba Actions com `run-tests` marcado, `reuse-run-id` vazio, e no Windows `publish-tag` e IDs Android vazios. Não publicar. Conferir o SHA resultante.
 - [ ] Antes de eventual publicação conjunta 0.1.5, verificar versionamento Android: o workflow ainda declara VERSION 0.1.4-alpha e VERSION_CODE 104; não rotular esses APKs como 0.1.5 sem decisão e validação correspondentes.
