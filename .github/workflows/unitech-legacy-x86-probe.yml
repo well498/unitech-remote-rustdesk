@@ -98,6 +98,33 @@ jobs:
           git rev-parse HEAD > legacy-evidence/source-sha.txt
           cp legacy-build-dependencies.diff legacy-evidence/
           printf '%s\n' 'Feasibility only: PE32 build is not Windows 7 or XP runtime approval.' 'No release, no installer, no clinical use. Verify imports, dependency licenses, branding, server policy, security and real VM behavior first.' > legacy-evidence/STATUS.txt
+      - name: Collect PE import audit for Windows 7 compatibility review
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $reader = Join-Path $env:LLVM_PATH 'bin\llvm-readobj.exe'
+          if (-not (Test-Path $reader)) { $reader = (Get-Command llvm-readobj.exe -ErrorAction Stop).Source }
+          foreach ($item in @('target\release\rustdesk.exe', 'sciter.dll')) {
+            $name = Split-Path $item -Leaf
+            & $reader --file-headers --coff-imports $item | Out-File -Encoding utf8 "legacy-evidence\$name-imports.txt"
+            if ($LASTEXITCODE -ne 0) { throw "Import inventory failed: $item" }
+          }
+      - name: Preserve unapproved binaries for isolated lab only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p legacy-lab
+          cp target/release/rustdesk.exe sciter.dll legacy-lab/
+          cp -r legacy-evidence legacy-lab/
+          printf '%s\n' 'EXPERIMENTAL - isolated Windows 7 SP1 x86 laboratory only.' 'Not a release, installer or approved portable client. Do not run on customer or clinical systems.' 'Review imports, licenses and dependencies; test in an isolated VM with a local test server before considering distribution.' > legacy-lab/READ-ME-LAB.txt
+          (cd legacy-lab && sha256sum rustdesk.exe sciter.dll > SHA256SUMS.txt)
+      - name: Upload isolated laboratory candidate
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: legacy-x86-LAB-ONLY-not-approved
+          path: legacy-lab/
+          if-no-files-found: error
+          retention-days: 7
       - name: Preserve evidence only (no distributable)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
