@@ -1,0 +1,107 @@
+# Internal feasibility probe only; never publishes or deploys.
+# Adapted from the pinned upstream build-for-windows-sciter job in this repository.
+name: UNITECH Legacy x86 - feasibility
+on:
+  push:
+    branches: [feat/legacy-windows-x86]
+    paths:
+      - ".github/workflows/unitech-legacy-x86-probe.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: unitech-legacy-x86-probe
+  cancel-in-progress: true
+env:
+  LLVM_VERSION: "15.0.6"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  VCPKG_BINARY_SOURCES: "clear"
+  VCPKG_DEFAULT_HOST_TRIPLET: x86-windows-static
+jobs:
+  build:
+    if: github.ref == 'refs/heads/feat/legacy-windows-x86'
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Load pinned public UNITECH server configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          . unitech/config/servidor-padrao.env
+          test "$UNITECH_ID_SERVER" = "remote.unitechmedical.com.br"
+          test -n "$UNITECH_RS_PUB_KEY"
+          echo "UNITECH_ID_SERVER=$UNITECH_ID_SERVER" >> "$GITHUB_ENV"
+          echo "UNITECH_RS_PUB_KEY=$UNITECH_RS_PUB_KEY" >> "$GITHUB_ENV"
+      - name: Install LLVM x86 (upstream pinned action)
+        uses: rustdesk-org/install-llvm-action-32bit@6aa7d9ad3df84dff01cd4596dd0fc880a7f47fce
+        with:
+          version: ${{ env.LLVM_VERSION }}
+      - name: Install pinned x86 Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install nightly-2023-10-13-i686-pc-windows-msvc --target i686-pc-windows-msvc --component rustfmt --profile minimal --no-self-update --force-non-host
+          rustup default nightly-2023-10-13-i686-pc-windows-msvc --force-non-host
+          rustc -vV
+          cargo -V
+      - name: Setup pinned vcpkg
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+      - name: Install x86 native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$VCPKG_ROOT/vcpkg" install --triplet x86-windows-static --x-install-root="$VCPKG_ROOT/installed"
+      - name: Build Sciter x86 with pinned upstream dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 res/inline-sciter.py
+          sed -i 's/branch = "dyn"/branch = "dyn_x86"/g' Cargo.toml
+          cargo update -p sciter-rs --precise 674e07d3066ca9a92ced3816203ab6b652629d1e
+          git diff -- Cargo.toml Cargo.lock > legacy-build-dependencies.diff
+          cargo build --locked --features inline,vram,hwcodec --release --bins
+      - name: Verify x86 PE and record hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p legacy-evidence
+          curl --fail --location --retry 3 -o sciter.dll https://github.com/c-smile/sciter-sdk/raw/f33df075d9eb2f8d252cb88f1b2c8096e56197ed/bin.win/x32/sciter.dll
+          echo "285f3e6a051a7c61845cd7e4d2120781b6bdf411239f70a85c65b38a52d38f28  sciter.dll" | sha256sum -c -
+          python - <<'PY'
+          from pathlib import Path
+          import struct, hashlib
+          paths = [Path("target/release/rustdesk.exe"), Path("sciter.dll")]
+          results = []
+          for p in paths:
+              b = p.read_bytes()
+              assert b[:2] == b"MZ", p
+              pe = struct.unpack_from("<I", b, 0x3c)[0]
+              assert b[pe:pe+4] == b"PE\0\0", p
+              machine = struct.unpack_from("<H", b, pe+4)[0]
+              assert machine == 0x14c, (p, hex(machine))
+              magic = struct.unpack_from("<H", b, pe+24)[0]
+              assert magic == 0x10b, (p, hex(magic))
+              results.append(f"{p}: x86 PE32, sha256={hashlib.sha256(b).hexdigest()}")
+          result = "\n".join(results) + "\n"
+          print(result)
+          Path("legacy-evidence/architecture.txt").write_text(result, encoding="utf-8")
+          PY
+          git rev-parse HEAD > legacy-evidence/source-sha.txt
+          cp legacy-build-dependencies.diff legacy-evidence/
+          printf '%s\n' 'Feasibility only: PE32 build is not Windows 7 or XP runtime approval.' 'No release, no installer, no clinical use. Verify imports, dependency licenses, branding, server policy, security and real VM behavior first.' > legacy-evidence/STATUS.txt
+      - name: Preserve evidence only (no distributable)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: legacy-x86-feasibility-evidence
+          path: legacy-evidence/
+          if-no-files-found: error
+          retention-days: 7
