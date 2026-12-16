@@ -7181,6 +7181,7 @@ name = "rustdesk-portable-packer"
 version = "1.5.4"
 dependencies = [
  "brotli",
+ "cc",
  "dirs 5.0.1",
  "md5",
  "native-windows-gui",

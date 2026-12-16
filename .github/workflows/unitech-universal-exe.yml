@@ -99,6 +99,23 @@ jobs:
           git rev-parse HEAD > dist/source-sha.txt
           printf '%s\n' 'CANDIDATO INTERNO - somente homologacao. Nao distribuir a clientes.' "Motor moderno x64: execucao $MODERN_RUN_ID. Motor legado x86: execucao $LEGACY_RUN_ID. Motor XP/Vista: execucao $XP_RUN_ID (experimental)." > dist/LEIA-ME.txt
           (cd dist && sha256sum UNITECH-Remote-Suporte.exe > SHA256SUMS.txt && cat SHA256SUMS.txt && ls -la)
+      - name: Windows XP API gate (no required import may be missing on XP SP3)
+        shell: powershell
+        run: |
+          $a = Get-ChildItem .xp-thunks -Recurse -Filter 'YY.Depends.Analyzer*.exe' | Select-Object -First 1
+          $bad = 0
+          foreach ($t in '5.1.2600', '6.0.6000') {
+            Copy-Item dist\UNITECH-Remote-Suporte.exe gate.exe -Force
+            & $a.FullName (Resolve-Path gate.exe).Path /IgnoreReady "/Target:$t" | Out-Null
+            if (Test-Path gate.exe.md) {
+              Get-Content gate.exe.md -Encoding UTF8 | ForEach-Object {
+                Write-Host ("XPGATE $t " + $_)
+                if ($_ -match '^\|\s*[A-Za-z_]\w+\s*\|' -and $_ -notmatch '^\|\s*API\s' -and $_ -notmatch '\[Delay\]') { $bad++ }
+              }
+              Remove-Item gate.exe.md
+            } else { Write-Host "XPGATE $t no report (nothing missing)" }
+          }
+          if ($bad -gt 0) { throw "$bad required import(s) missing on Windows XP/Vista" }
       - name: Run launcher tests
         shell: powershell
         run: |

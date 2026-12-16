@@ -26,6 +26,20 @@ fn unitech_xp_thunks(delay_load: &[&str]) {
     if !delay_load.is_empty() {
         println!("cargo:rustc-link-arg-bins=delayimp.lib");
     }
+    // Import shims for the APIs that neither Windows XP nor YY-Thunks provide (SHCreateMemStream
+    // is used by the splash image decoder).
+    #[cfg(windows)]
+    {
+        println!("cargo:rerun-if-changed=../../unitech/xp/shims.c");
+        println!("cargo:rerun-if-changed=../../unitech/xp/shims.asm");
+        for object in cc::Build::new()
+            .file("../../unitech/xp/shims.c")
+            .file("../../unitech/xp/shims.asm")
+            .compile_intermediates()
+        {
+            println!("cargo:rustc-link-arg-bins={}", object.display());
+        }
+    }
 }
 
 fn main() {
