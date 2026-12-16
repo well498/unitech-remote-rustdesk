@@ -172,6 +172,8 @@ jobs:
           cp ${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/${{ matrix.job.libcpp }}/libc++_shared.so $J/
           cp ./target/${{ matrix.job.target }}/release/liblibrustdesk.so $J/librustdesk.so
           cd flutter
+          # Maven Central/Google answer 429/403 now and then: retry the Gradle build (same inputs).
+          flutter() { local i; for i in 1 2 3; do command flutter "$@" && return 0; [ "$1" = build ] || return 1; echo "::warning::flutter build falhou (tentativa $i); aguardando para repetir"; sleep $((i * 90)); done; return 1; }
           flutter build apk --release --flavor suporte --target-platform ${{ matrix.job.platform }} --split-per-abi \
             --build-name "${VERSION%-*}" --build-number "$VERSION_CODE"
           mkdir -p ../apk
@@ -270,6 +272,8 @@ jobs:
             cp $S/$3/libc++_shared.so $J/
           done
           cd flutter
+          # Maven Central/Google answer 429/403 now and then: retry the Gradle build (same inputs).
+          flutter() { local i; for i in 1 2 3; do command flutter "$@" && return 0; [ "$1" = build ] || return 1; echo "::warning::flutter build falhou (tentativa $i); aguardando para repetir"; sleep $((i * 90)); done; return 1; }
           flutter build apk --release --flavor suporte --target-platform android-arm64,android-arm,android-x64 \
             --build-name "${VERSION%-*}" --build-number "$VERSION_CODE"
           mkdir -p ../apk ../apk-controle
