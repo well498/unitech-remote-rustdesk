@@ -8,6 +8,7 @@ on:
     branches: [feat/legacy-windows-x86]
     paths:
       - ".github/workflows/unitech-xp-engine.yml"
+      - "build.rs"
   workflow_dispatch:
 permissions:
   contents: read
@@ -70,6 +71,10 @@ jobs:
           "$VCPKG_ROOT/vcpkg" install --triplet x86-windows-static --x-install-root="$VCPKG_ROOT/installed"
       - name: Build Sciter x86 for Windows XP (no hardware codecs)
         shell: bash
+        env:
+          # The engine's native libraries (opus, vpx...) are built against the regular MSVC
+          # runtime, which VC-LTL5 does not fully replace (_set_abort_behavior): YY-Thunks only.
+          UNITECH_VC_LTL: ""
         run: |
           set -euo pipefail
           python3 res/inline-sciter.py

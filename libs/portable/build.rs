@@ -10,16 +10,21 @@ fn unitech_xp_thunks(delay_load: &[&str]) {
     if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() != Ok("x86") {
         return;
     }
-    if let Ok(ltl) = std::env::var("UNITECH_VC_LTL") {
+    if obj.is_empty() {
+        return;
+    }
+    // VC-LTL5 is optional: without it the static MSVC runtime is used and YY-Thunks alone
+    // covers what that runtime needs from newer Windows versions.
+    if let Some(ltl) = std::env::var("UNITECH_VC_LTL").ok().filter(|v| !v.is_empty()) {
         println!("cargo:rustc-link-search={}", ltl);
     }
-    println!("cargo:rustc-link-arg={}", obj);
-    println!("cargo:rustc-link-arg=/SUBSYSTEM:WINDOWS,5.01");
+    println!("cargo:rustc-link-arg-bins={}", obj);
+    println!("cargo:rustc-link-arg-bins=/SUBSYSTEM:WINDOWS,5.01");
     for dll in delay_load {
-        println!("cargo:rustc-link-arg=/DELAYLOAD:{}", dll);
+        println!("cargo:rustc-link-arg-bins=/DELAYLOAD:{}", dll);
     }
     if !delay_load.is_empty() {
-        println!("cargo:rustc-link-arg=delayimp.lib");
+        println!("cargo:rustc-link-arg-bins=delayimp.lib");
     }
 }
 
