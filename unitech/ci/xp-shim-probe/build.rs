@@ -1,7 +1,7 @@
 fn main() {
     for object in cc::Build::new()
-        .file("../shims.c")
-        .file("../shims.asm")
+        .file("../../xp/shims.c")
+        .file("../../xp/shims.asm")
         .compile_intermediates()
     {
         println!("cargo:warning=shim object {}", object.display());
