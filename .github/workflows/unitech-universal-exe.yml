@@ -107,13 +107,16 @@ jobs:
           foreach ($t in '5.1.2600', '6.0.6000') {
             Copy-Item dist\UNITECH-Remote-Suporte.exe gate.exe -Force
             & $a.FullName (Resolve-Path gate.exe).Path /IgnoreReady "/Target:$t" | Out-Null
-            if (Test-Path gate.exe.md) {
-              Get-Content gate.exe.md -Encoding UTF8 | ForEach-Object {
+            # The analyzer writes <file>.md next to itself; no report at all means it did not run.
+            $md = @(Get-ChildItem . -Recurse -Filter 'gate.exe.md')
+            if ($md.Count -eq 0) { throw "API report for $t was not produced" }
+            $md | ForEach-Object {
+              Get-Content $_.FullName -Encoding UTF8 | ForEach-Object {
                 Write-Host ("XPGATE $t " + $_)
                 if ($_ -match '^\|\s*[A-Za-z_]\w+\s*\|' -and $_ -notmatch '^\|\s*API\s' -and $_ -notmatch '\[Delay\]') { $bad++ }
               }
-              Remove-Item gate.exe.md
-            } else { Write-Host "XPGATE $t no report (nothing missing)" }
+              Remove-Item $_.FullName
+            }
           }
           if ($bad -gt 0) { throw "$bad required import(s) missing on Windows XP/Vista" }
       - name: Run launcher tests
