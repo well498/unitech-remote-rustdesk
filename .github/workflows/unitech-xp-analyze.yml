@@ -1,0 +1,46 @@
+# Lists the Windows APIs an already built XP laboratory candidate still needs and XP lacks.
+name: UNITECH XP engine - API report
+on:
+  push:
+    branches: [feat/legacy-windows-x86]
+    paths: [".github/workflows/unitech-xp-analyze.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  XP_RUN_ID: "49714443439"
+jobs:
+  report:
+    if: github.ref == 'refs/heads/feat/legacy-windows-x86'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: xp-engine-LAB-ONLY-not-approved
+          path: ./xp-lab
+          run-id: ${{ env.XP_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Thunks and analyzer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash unitech/ci/setup-xp-thunks.sh
+      - name: Report
+        shell: powershell
+        run: |
+          $a = Get-ChildItem .xp-thunks -Recurse -Filter 'YY.Depends.Analyzer*.exe' | Select-Object -First 1
+          foreach ($t in '5.1.2600', '5.2.3790', '6.0.6000') {
+            foreach ($f in 'UNITECH-Remote.exe', 'sciter.dll') {
+              & $a.FullName (Resolve-Path "xp-lab\$f").Path /IgnoreReady "/Target:$t" | Out-Null
+              Get-ChildItem . -Recurse -Filter "$f.md" | ForEach-Object {
+                Write-Host "=== XPREPORT target=$t $f"
+                Get-Content $_.FullName -Encoding UTF8 | ForEach-Object { Write-Host ("XPR " + $_) }
+                Remove-Item $_.FullName
+              }
+            }
+          }
