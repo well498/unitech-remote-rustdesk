@@ -1,0 +1,14 @@
+# Diagnostic only (CI): checks that the Windows XP import shims override the imports.
+[package]
+name = "xp-shim-probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Pipes", "Win32_UI_Shell", "Win32_System_Com"] }
+
+[build-dependencies]
+cc = "1.0"

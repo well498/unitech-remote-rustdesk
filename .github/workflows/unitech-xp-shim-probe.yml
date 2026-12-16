@@ -1,0 +1,39 @@
+# Diagnostic: small program that links the Windows XP import shims, to inspect symbol resolution.
+name: UNITECH XP shims - probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/legacy-windows-x86]
+    paths: [".github/workflows/unitech-xp-shim-probe.yml", "unitech/ci/xp-shim-probe/**"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        shell: bash
+        run: |
+          rustup toolchain install nightly-2023-10-13-i686-pc-windows-msvc --target i686-pc-windows-msvc --profile minimal --no-self-update --force-non-host
+      - name: Build and inspect
+        shell: pwsh
+        run: |
+          cd unitech\ci\xp-shim-probe
+          cargo +nightly-2023-10-13-i686-pc-windows-msvc build --release --target i686-pc-windows-msvc -v 2>&1 | Select-String -Pattern 'warning=|shim object|Searching|error|Finished|link.exe' | Select-Object -First 80 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(600, $_.Line.Length)) }
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object { $_.FullName -match 'Hostx64\\x86' } | Select-Object -First 1
+          $names = 'GetNamedPipeClientProcessId|SHCreateMemStream'
+          Write-Host '=== imports of the program'
+          & $dumpbin.FullName /imports target\i686-pc-windows-msvc\release\xp-shim-probe.exe | Select-String $names
+          Write-Host '=== map'
+          Get-ChildItem -Recurse -Filter probe.map | ForEach-Object { Select-String -Path $_.FullName -Pattern $names } | ForEach-Object { $_.Line }
+          Write-Host '=== shim objects'
+          Get-ChildItem target -Recurse -Include *shims*.o,*shims*.obj | ForEach-Object { Write-Host $_.FullName; & $dumpbin.FullName /symbols $_.FullName | Select-String $names }
+          Write-Host '=== rust objects and libraries'
+          Get-ChildItem target\i686-pc-windows-msvc\release\deps -Include *.rlib,*.o,*.lib -Recurse | ForEach-Object { $f = $_; & $dumpbin.FullName /symbols $f.FullName | Select-String $names | Select-Object -First 6 | ForEach-Object { "$($f.Name): $($_.Line)" } }
+          Write-Host '=== program runs'
+          & target\i686-pc-windows-msvc\release\xp-shim-probe.exe
