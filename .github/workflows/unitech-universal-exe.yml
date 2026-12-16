@@ -106,3 +106,35 @@ jobs:
           name: lancador-unico-testes
           path: ./e2e-universal
           retention-days: 30
+  launcher-arm64:
+    name: Single launcher on Windows 11 ARM64 (real ARM64 host)
+    needs: [launcher]
+    if: github.ref == 'refs/heads/feat/legacy-windows-x86'
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Download launcher candidate
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: UNITECH-Remote-Suporte-lancador-unico-CANDIDATO-INTERNO
+          path: ./dist
+      - name: Host
+        shell: powershell
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version, OSArchitecture
+          $env:PROCESSOR_ARCHITECTURE
+      - name: Run launcher tests on ARM64
+        shell: powershell
+        run: |
+          .\unitech\ci\e2e-universal-windows.ps1 -Launcher "$PWD\dist\UNITECH-Remote-Suporte.exe" -Out "$PWD\e2e-universal-arm64"
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: lancador-unico-testes-arm64
+          path: ./e2e-universal-arm64
+          retention-days: 30
