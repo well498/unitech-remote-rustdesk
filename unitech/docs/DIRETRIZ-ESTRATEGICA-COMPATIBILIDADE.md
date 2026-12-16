@@ -32,9 +32,9 @@ da UNITECH. Atende equipamentos de diagnóstico por imagem que ainda usam Window
 
 | Sistema | Arquitetura | Motor previsto | Situação |
 |---|---|---|---|
-| Windows XP SP3 | x86 | XP (legado + YY-Thunks, captura GDI) | Em construção; falta teste real |
-| Windows XP x64 SP2 | x64 | XP (32 bits sobre 64) | Em construção; falta teste real |
-| Windows Vista SP2 | x86 / x64 | XP | Em construção; falta teste real |
+| Windows XP SP3 | x86 | XP (legado + YY-Thunks, captura GDI) | Candidato compilado, sem imports ausentes, aprovado no CI em hospedeiro moderno; falta teste real |
+| Windows XP x64 SP2 | x64 | XP (32 bits sobre 64) | Candidato compilado, sem imports ausentes, aprovado no CI em hospedeiro moderno; falta teste real |
+| Windows Vista SP2 | x86 / x64 | XP | Candidato compilado, sem imports ausentes, aprovado no CI em hospedeiro moderno; falta teste real |
 | Windows 7 SP1 | x86 / x64 | Legado x86 (Sciter) | Motor aprovado no CI (32 bits sobre Windows Server 2022); falta teste real |
 | Windows 8 / 8.1 | x86 / x64 | Legado x86 | Idem |
 | Windows 10 | x86 | Legado x86 | Idem |
