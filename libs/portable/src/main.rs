@@ -10,6 +10,7 @@ use bin_reader::{normalize_path, BinaryReader};
 pub mod bin_reader;
 #[cfg(windows)]
 mod ui;
+mod variant;
 
 #[cfg(windows)]
 const APP_METADATA: &[u8] = include_bytes!("../app_metadata.toml");
@@ -297,10 +298,21 @@ fn main() -> Result<(), String> {
     }
 
     let mut ui = false;
-    let reader = BinaryReader::new()?;
+    #[allow(unused_mut)]
+    let mut reader = BinaryReader::new()?;
+    #[cfg(windows)]
+    let engine_dir = match variant::select(&mut reader) {
+        Ok(dir) => dir,
+        Err(message) => {
+            variant::show_error(&message);
+            return Err(message);
+        }
+    };
+    #[cfg(not(windows))]
+    let engine_dir = None;
     if let Some(exe) = setup(
         reader,
-        None,
+        engine_dir,
         click_setup || args.contains(&"--silent-install".to_owned()),
         &args,
         &mut ui,

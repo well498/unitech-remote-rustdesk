@@ -1,0 +1,101 @@
+# Builds the single Windows launcher (UNITECH-Remote-Suporte.exe) from two already built and
+# tested engines, then tests engine selection, portable start and optional installation.
+# Internal candidate only: never publishes or deploys.
+name: UNITECH single launcher - build and tests
+on:
+  push:
+    branches: [feat/legacy-windows-x86]
+    paths:
+      - ".github/workflows/unitech-universal-exe.yml"
+      - "unitech/ci/e2e-universal-windows.ps1"
+      - "libs/portable/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: unitech-universal-exe
+  cancel-in-progress: true
+env:
+  # Engines embedded in the launcher: legacy x86 lab candidate and modern x64 build (0.1.5-alpha).
+  LEGACY_RUN_ID: "49396333811"
+  MODERN_RUN_ID: "49158854418"
+jobs:
+  launcher:
+    name: Single launcher (x86, two engines)
+    if: github.ref == 'refs/heads/feat/legacy-windows-x86'
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Download legacy x86 engine
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: legacy-x86-LAB-ONLY-not-approved
+          path: ./engine-x86
+          run-id: ${{ env.LEGACY_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Download modern x64 engine
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: unitech-remote-windows-x64-dir
+          path: ./engine-x64
+          run-id: ${{ env.MODERN_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Assemble payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd engine-x86 && sha256sum -c SHA256SUMS.txt)
+          mkdir -p universal/x86
+          cp engine-x86/UNITECH-Remote.exe engine-x86/sciter.dll universal/x86/
+          mv engine-x64 universal/x64
+          test -f universal/x64/UNITECH-Remote.exe
+          find universal -maxdepth 2 | head -40
+          (cd universal && find . -type f -print0 | sort -z | xargs -0 sha256sum) > payload-sha256.txt
+          grep -E 'UNITECH-Remote.exe|sciter.dll|librustdesk.dll' payload-sha256.txt
+      - name: Install pinned x86 Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install nightly-2023-10-13-i686-pc-windows-msvc --target i686-pc-windows-msvc --profile minimal --no-self-update --force-non-host
+          rustup default nightly-2023-10-13-i686-pc-windows-msvc --force-non-host
+          rustc -vV
+      - name: Build the launcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i '/dpiAware/d' res/manifest.xml
+          cd libs/portable
+          pip3 install -r requirements.txt
+          python3 ./generate.py -f ../../universal -o . -e ../../universal/x86/UNITECH-Remote.exe
+          cargo test --locked --release -p rustdesk-portable-packer
+          cd ../..
+          mkdir -p dist
+          cp target/release/rustdesk-portable-packer.exe dist/UNITECH-Remote-Suporte.exe
+          cp payload-sha256.txt dist/
+          git rev-parse HEAD > dist/source-sha.txt
+          printf '%s\n' 'CANDIDATO INTERNO - somente homologacao. Nao distribuir a clientes.' "Motor moderno x64: execucao $MODERN_RUN_ID. Motor legado x86: execucao $LEGACY_RUN_ID." > dist/LEIA-ME.txt
+          (cd dist && sha256sum UNITECH-Remote-Suporte.exe > SHA256SUMS.txt && cat SHA256SUMS.txt && ls -la)
+      - name: Run launcher tests
+        shell: powershell
+        run: |
+          .\unitech\ci\e2e-universal-windows.ps1 -Launcher "$PWD\dist\UNITECH-Remote-Suporte.exe" -Out "$PWD\e2e-universal"
+      - name: Upload launcher candidate
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: UNITECH-Remote-Suporte-lancador-unico-CANDIDATO-INTERNO
+          path: dist/
+          retention-days: 30
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: lancador-unico-testes
+          path: ./e2e-universal
+          retention-days: 30
