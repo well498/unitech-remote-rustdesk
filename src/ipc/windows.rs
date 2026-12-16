@@ -111,6 +111,12 @@ pub(super) async fn connect(path: &str, postfix: &str) -> ResultType<ConnectionC
 
 fn ensure_server(client: &ConnectionClient, require_system: bool) -> ResultType<()> {
     let pipe = HANDLE(client.as_raw_handle());
+    // Windows XP cannot resolve the server process: trust is the pipe's owner (LocalSystem, or
+    // this same user for the main pipe) together with its restricted access list.
+    if crate::platform::windows_xp::lacks_pipe_peer_api() {
+        ensure_pipe_security(pipe, require_system)?;
+        return Ok(());
+    }
     let mut pid = 0;
     unsafe { GetNamedPipeServerProcessId(pipe, &mut pid) }
         .context("Failed to resolve IPC server process")?;

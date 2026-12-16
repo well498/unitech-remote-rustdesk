@@ -120,11 +120,21 @@ fn unitech_xp_thunks(delay_load: &[&str]) {
     if !delay_load.is_empty() {
         println!("cargo:rustc-link-arg-bin=rustdesk=delayimp.lib");
     }
+    // Import shims for the APIs that neither Windows XP nor YY-Thunks provide.
+    println!("cargo:rerun-if-changed=unitech/xp/shims.c");
+    println!("cargo:rerun-if-changed=unitech/xp/shims.asm");
+    for object in cc::Build::new()
+        .file("unitech/xp/shims.c")
+        .file("unitech/xp/shims.asm")
+        .compile_intermediates()
+    {
+        println!("cargo:rustc-link-arg-bin=rustdesk={}", object.display());
+    }
 }
 
 fn main() {
     hbb_common::gen_version();
-    unitech_xp_thunks(&["d3d11.dll", "dxgi.dll", "dwmapi.dll", "sas.dll", "pdh.dll"]);
+    unitech_xp_thunks(&["d3d11.dll", "dxgi.dll", "dwmapi.dll", "sas.dll", "pdh.dll", "winspool.drv"]);
     install_android_deps();
     #[cfg(all(windows, feature = "inline"))]
     build_manifest();

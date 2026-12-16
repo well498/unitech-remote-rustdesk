@@ -510,6 +510,12 @@ pub(crate) fn ensure_peer_executable_matches_current_by_pid_opt(
     peer_pid: Option<u32>,
     postfix: &str,
 ) -> ResultType<()> {
+    // Windows XP cannot resolve the peer process: its callers authorize the peer by identity
+    // (see platform::windows_xp), so there is no executable to compare.
+    #[cfg(windows)]
+    if peer_pid.is_none() && crate::platform::windows_xp::lacks_pipe_peer_api() {
+        return Ok(());
+    }
     let peer_pid = peer_pid.ok_or_else(|| {
         anyhow::anyhow!("Failed to resolve peer pid on ipc channel '{}'", postfix)
     })?;
@@ -787,6 +793,24 @@ impl ConnectionTmpl<parity_tokio_ipc::Connection> {
         }
     }
 
+    /// Windows XP only: identity of the peer when its process cannot be resolved.
+    fn xp_peer_identity(&self) -> Option<crate::platform::windows_xp::PipePeerIdentity> {
+        if !crate::platform::windows_xp::lacks_pipe_peer_api() {
+            return None;
+        }
+        let pipe_handle = self.inner.get_ref().as_raw_handle();
+        if pipe_handle.is_null() {
+            return None;
+        }
+        match crate::platform::windows_xp::pipe_client_identity(pipe_handle as _) {
+            Ok(identity) => Some(identity),
+            Err(err) => {
+                log::warn!("IPC authorization: {}", err);
+                None
+            }
+        }
+    }
+
     fn server_authorization_status(
         &self,
     ) -> (
@@ -798,6 +822,24 @@ impl ConnectionTmpl<parity_tokio_ipc::Connection> {
         Option<bool>,
     ) {
         let peer_pid = self.peer_pid();
+        if peer_pid.is_none() {
+            if let Some(peer) = self.xp_peer_identity() {
+                let server_session_id = crate::platform::windows::get_current_process_session_id();
+                let authorized = is_allowed_windows_session_scoped_peer(
+                    peer.is_system,
+                    peer.session_id,
+                    server_session_id,
+                ) || peer.is_admin;
+                return (
+                    authorized,
+                    None,
+                    peer.session_id,
+                    server_session_id,
+                    Some(peer.is_system),
+                    Some(peer.is_admin),
+                );
+            }
+        }
         let server_session_id = crate::platform::windows::get_current_process_session_id();
         let peer_session_id =
             peer_pid.and_then(crate::platform::windows::get_session_id_of_process);
@@ -865,6 +907,16 @@ impl ConnectionTmpl<parity_tokio_ipc::Connection> {
         expected_active_session_id: Option<u32>,
     ) -> (bool, Option<u32>, Option<u32>, Option<bool>) {
         let peer_pid = self.peer_pid();
+        if peer_pid.is_none() {
+            if let Some(peer) = self.xp_peer_identity() {
+                let authorized = is_allowed_windows_session_scoped_peer(
+                    peer.is_system,
+                    peer.session_id,
+                    expected_active_session_id,
+                );
+                return (authorized, None, peer.session_id, Some(peer.is_system));
+            }
+        }
         let peer_session_id =
             peer_pid.and_then(crate::platform::windows::get_session_id_of_process);
         let peer_is_system_result =
