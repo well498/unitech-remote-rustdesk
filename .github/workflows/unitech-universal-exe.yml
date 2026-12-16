@@ -21,7 +21,7 @@ env:
   # Engines embedded in the launcher: legacy x86 lab candidate and modern x64 build (0.1.5-alpha).
   LEGACY_RUN_ID: "49396333811"
   MODERN_RUN_ID: "49158854418"
-  XP_RUN_ID: "49731222271"
+  XP_RUN_ID: "49738028082"
 jobs:
   launcher:
     name: Single launcher (x86, two engines)
