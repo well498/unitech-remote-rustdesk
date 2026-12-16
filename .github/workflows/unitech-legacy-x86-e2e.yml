@@ -1,0 +1,71 @@
+# Functional tests of an already built Legacy x86 lab candidate. Never publishes or deploys.
+# Runs the 32-bit candidate on windows-2022 (WOW64): it validates the x86 engine, not Windows 7.
+name: UNITECH Legacy x86 - functional tests
+on:
+  push:
+    branches: [feat/legacy-windows-x86]
+    paths:
+      - ".github/workflows/unitech-legacy-x86-e2e.yml"
+      - "unitech/ci/e2e-legacy-windows.ps1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: unitech-legacy-x86-e2e
+  cancel-in-progress: true
+env:
+  # Lab candidate under test (run of "UNITECH Legacy x86 - feasibility") and the modern x64
+  # build used as the technician side in the interoperability test.
+  LEGACY_RUN_ID: "49396333811"
+  MODERN_RUN_ID: "49158854418"
+jobs:
+  e2e:
+    name: Legacy x86 functional tests (WOW64)
+    if: github.ref == 'refs/heads/feat/legacy-windows-x86'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Download Legacy x86 lab candidate
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: legacy-x86-LAB-ONLY-not-approved
+          path: ./legacy
+          run-id: ${{ env.LEGACY_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Download modern x64 distributables
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: unitech-remote-windows-x64-dist
+          path: ./modern
+          run-id: ${{ env.MODERN_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Candidate under test
+        shell: bash
+        run: |
+          ls -la legacy modern
+          (cd legacy && sha256sum -c SHA256SUMS.txt && cat legacy-evidence/source-sha.txt)
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: stable
+      - name: Build homologation server (hbbs/hbbr for Windows)
+        working-directory: server
+        run: cargo build --release --locked --bin hbbs --bin hbbr
+      - name: Python dependencies
+        run: python -m pip install protobuf grpcio-tools
+      - name: Run Legacy functional tests
+        shell: powershell
+        run: |
+          .\unitech\ci\e2e-legacy-windows.ps1 -LegacyDir "$PWD\legacy" -ModernDist "$PWD\modern" -ServerDir "$PWD\server\target\release" -Out "$PWD\e2e-legacy" -RepoRoot "$PWD"
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: legacy-x86-functional-tests
+          path: ./e2e-legacy
+          retention-days: 30
