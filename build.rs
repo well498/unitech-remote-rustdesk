@@ -111,13 +111,14 @@ fn unitech_xp_thunks(delay_load: &[&str]) {
     if let Some(ltl) = std::env::var("UNITECH_VC_LTL").ok().filter(|v| !v.is_empty()) {
         println!("cargo:rustc-link-search={}", ltl);
     }
-    println!("cargo:rustc-link-arg-bins={}", obj);
-    println!("cargo:rustc-link-arg-bins=/SUBSYSTEM:WINDOWS,5.01");
+    // Only the main program: the helper console programs (naming, service) are not shipped.
+    println!("cargo:rustc-link-arg-bin=rustdesk={}", obj);
+    println!("cargo:rustc-link-arg-bin=rustdesk=/SUBSYSTEM:WINDOWS,5.01");
     for dll in delay_load {
-        println!("cargo:rustc-link-arg-bins=/DELAYLOAD:{}", dll);
+        println!("cargo:rustc-link-arg-bin=rustdesk=/DELAYLOAD:{}", dll);
     }
     if !delay_load.is_empty() {
-        println!("cargo:rustc-link-arg-bins=delayimp.lib");
+        println!("cargo:rustc-link-arg-bin=rustdesk=delayimp.lib");
     }
 }
 
