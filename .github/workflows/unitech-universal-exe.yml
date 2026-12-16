@@ -9,6 +9,7 @@ on:
       - ".github/workflows/unitech-universal-exe.yml"
       - "unitech/ci/e2e-universal-windows.ps1"
       - "libs/portable/**"
+      - "unitech/ci/setup-xp-thunks.sh"
   workflow_dispatch:
 permissions:
   contents: read
@@ -65,16 +66,22 @@ jobs:
           rustup toolchain install nightly-2023-10-13-i686-pc-windows-msvc --target i686-pc-windows-msvc --profile minimal --no-self-update --force-non-host
           rustup default nightly-2023-10-13-i686-pc-windows-msvc --force-non-host
           rustc -vV
-      - name: Build the launcher
+      - name: Windows XP thunks (YY-Thunks + VC-LTL5, pinned)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash unitech/ci/setup-xp-thunks.sh
+      - name: Build the launcher (runs from Windows XP on)
         shell: bash
         run: |
           set -euo pipefail
           sed -i '/dpiAware/d' res/manifest.xml
           cd libs/portable
-          pip3 install -r requirements.txt
+          pip3 install -r requirements.txt pefile
           python3 ./generate.py -f ../../universal -o . -e ../../universal/x86/UNITECH-Remote.exe
           cargo test --locked --release -p rustdesk-portable-packer
           cd ../..
+          python unitech/ci/pe-report.py target/release/rustdesk-portable-packer.exe --require-subsystem 5.1
           mkdir -p dist
           cp target/release/rustdesk-portable-packer.exe dist/UNITECH-Remote-Suporte.exe
           cp payload-sha256.txt dist/

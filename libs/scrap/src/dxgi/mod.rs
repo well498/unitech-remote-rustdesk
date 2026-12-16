@@ -787,8 +787,25 @@ pub struct Displays {
     ndisplay: UINT,
 }
 
+/// Windows XP has no DXGI. In the XP build dxgi.dll/d3d11.dll are delay-loaded, so they must not
+/// be called when missing: callers fall back to the GDI displays and the GDI capturer.
+pub fn dxgi_available() -> bool {
+    use std::sync::OnceLock;
+    static AVAILABLE: OnceLock<bool> = OnceLock::new();
+    *AVAILABLE.get_or_init(|| unsafe {
+        let load = |name: &str| {
+            let wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+            !winapi::um::libloaderapi::LoadLibraryW(wide.as_ptr()).is_null()
+        };
+        load("dxgi.dll") && load("d3d11.dll")
+    })
+}
+
 impl Displays {
     pub fn new() -> io::Result<Displays> {
+        if !dxgi_available() {
+            return Err(io::Error::new(io::ErrorKind::Other, "DXGI is not available"));
+        }
         let mut factory = ptr::null_mut();
         wrap_hresult(unsafe { CreateDXGIFactory1(&IID_IDXGIFactory1, &mut factory) })?;
 

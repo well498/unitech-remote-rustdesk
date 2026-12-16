@@ -946,6 +946,12 @@ async fn send_close_async(postfix: &str) -> ResultType<()> {
 // https://docs.microsoft.com/en-us/windows/win32/api/sas/nf-sas-sendsas
 // https://www.cnblogs.com/doutu/p/4892726.html
 pub fn send_sas() {
+    // sas.dll exists from Windows 7 on; it is delay-loaded in the Windows XP/Vista build.
+    let v = unsafe { winapi::um::sysinfoapi::GetVersion() };
+    if (v & 0xff, (v >> 8) & 0xff) < (6, 1) {
+        log::warn!("SendSAS is not available on this Windows version");
+        return;
+    }
     #[link(name = "sas")]
     extern "system" {
         pub fn SendSAS(AsUser: BOOL);

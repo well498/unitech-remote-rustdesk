@@ -1,0 +1,137 @@
+# Experimental engine for Windows XP / Vista: the legacy x86 (Sciter) engine linked with
+# YY-Thunks + VC-LTL5, without hardware codecs, DXGI delay-loaded (GDI capture on XP).
+# Laboratory candidate only: never publishes or deploys. A successful build is not XP approval;
+# that needs a run on real Windows XP SP3 / XP x64 SP2 / Vista SP2.
+name: UNITECH XP engine - build and tests
+on:
+  push:
+    branches: [feat/legacy-windows-x86]
+    paths:
+      - ".github/workflows/unitech-xp-engine.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: unitech-xp-engine
+  cancel-in-progress: true
+env:
+  LLVM_VERSION: "15.0.6"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  VCPKG_BINARY_SOURCES: "clear"
+  VCPKG_DEFAULT_HOST_TRIPLET: x86-windows-static
+  MODERN_RUN_ID: "49158854418"
+jobs:
+  build:
+    name: XP engine (x86, YY-Thunks)
+    if: github.ref == 'refs/heads/feat/legacy-windows-x86'
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Load pinned public UNITECH server configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          . unitech/config/servidor-padrao.env
+          test "$UNITECH_ID_SERVER" = "remote.unitechmedical.com.br"
+          echo "UNITECH_ID_SERVER=$UNITECH_ID_SERVER" >> "$GITHUB_ENV"
+          echo "UNITECH_RS_PUB_KEY=$UNITECH_RS_PUB_KEY" >> "$GITHUB_ENV"
+      - name: Windows XP thunks (YY-Thunks + VC-LTL5, pinned)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash unitech/ci/setup-xp-thunks.sh
+      - name: Install LLVM x86 (upstream pinned action)
+        uses: rustdesk-org/install-llvm-action-32bit@6aa7d9ad3df84dff01cd4596dd0fc880a7f47fce
+        with:
+          version: ${{ env.LLVM_VERSION }}
+      - name: Install pinned x86 Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install nightly-2023-10-13-i686-pc-windows-msvc --target i686-pc-windows-msvc --component rustfmt --profile minimal --no-self-update --force-non-host
+          rustup default nightly-2023-10-13-i686-pc-windows-msvc --force-non-host
+          rustc -vV
+      - name: Setup pinned vcpkg
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+      - name: Install x86 native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$VCPKG_ROOT/vcpkg" install --triplet x86-windows-static --x-install-root="$VCPKG_ROOT/installed"
+      - name: Build Sciter x86 for Windows XP (no hardware codecs)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 res/inline-sciter.py
+          sed -i 's/branch = "dyn"/branch = "dyn_x86"/g' Cargo.toml
+          cargo update -p sciter-rs --precise 674e07d3066ca9a92ced3816203ab6b652629d1e
+          cargo build --locked --features inline --release --bins
+      - name: Package and inspect
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p xp-lab
+          cp target/release/rustdesk.exe xp-lab/UNITECH-Remote.exe
+          curl --fail --location --retry 3 -o xp-lab/sciter.dll https://github.com/c-smile/sciter-sdk/raw/f33df075d9eb2f8d252cb88f1b2c8096e56197ed/bin.win/x32/sciter.dll
+          echo "285f3e6a051a7c61845cd7e4d2120781b6bdf411239f70a85c65b38a52d38f28  xp-lab/sciter.dll" | sha256sum -c -
+          git rev-parse HEAD > xp-lab/source-sha.txt
+          printf '%s\n' 'EXPERIMENTAL - Windows XP/Vista engine, laboratory only.' 'Not a release. Do not run on customer or clinical systems.' > xp-lab/READ-ME-LAB.txt
+          (cd xp-lab && sha256sum UNITECH-Remote.exe sciter.dll > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          python -m pip install --quiet pefile
+          python unitech/ci/pe-report.py xp-lab/UNITECH-Remote.exe --require-subsystem 5.1
+      - name: YY.Depends.Analyzer (missing APIs on Windows XP)
+        continue-on-error: true
+        shell: bash
+        run: |
+          A=$(find .xp-thunks -iname 'YY.Depends.Analyzer*.exe' | head -1)
+          if [ -z "$A" ]; then echo "analyzer not shipped in this release"; exit 0; fi
+          "$A" /? || true
+          "$A" xp-lab/UNITECH-Remote.exe /Target:5.1.2600 /IgnoreReady:1 || true
+          "$A" xp-lab/sciter.dll /Target:5.1.2600 /IgnoreReady:1 || true
+      - name: Upload XP laboratory candidate
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: xp-engine-LAB-ONLY-not-approved
+          path: xp-lab/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Download modern x64 distributables
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: unitech-remote-windows-x64-dist
+          path: ./modern
+          run-id: ${{ env.MODERN_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Install stable Rust for the test server
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: stable-x86_64-pc-windows-msvc
+      - name: Build homologation server (hbbs/hbbr for Windows)
+        working-directory: server
+        shell: bash
+        env:
+          UNITECH_YY_THUNKS: ""
+        run: cargo +stable-x86_64-pc-windows-msvc build --release --locked --bin hbbs --bin hbbr
+      - name: Python dependencies
+        run: python -m pip install protobuf grpcio-tools
+      - name: Run engine functional tests (modern Windows host)
+        shell: powershell
+        run: |
+          .\unitech\ci\e2e-legacy-windows.ps1 -LegacyDir "$PWD\xp-lab" -ModernDist "$PWD\modern" -ServerDir "$PWD\server\target\release" -Out "$PWD\e2e-xp" -RepoRoot "$PWD"
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: xp-engine-functional-tests
+          path: ./e2e-xp
+          retention-days: 30

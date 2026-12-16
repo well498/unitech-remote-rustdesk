@@ -1,4 +1,30 @@
+// UNITECH: Windows XP/Vista build. The workflow sets UNITECH_YY_THUNKS (the YY-Thunks object
+// for Windows XP) and UNITECH_VC_LTL (VC-LTL5 library folder for 5.1.2600.0/Win32). YY-Thunks
+// supplies the Windows APIs that XP lacks; the image is marked as subsystem 5.01.
+fn unitech_xp_thunks(delay_load: &[&str]) {
+    println!("cargo:rerun-if-env-changed=UNITECH_YY_THUNKS");
+    println!("cargo:rerun-if-env-changed=UNITECH_VC_LTL");
+    let Ok(obj) = std::env::var("UNITECH_YY_THUNKS") else {
+        return;
+    };
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() != Ok("x86") {
+        return;
+    }
+    if let Ok(ltl) = std::env::var("UNITECH_VC_LTL") {
+        println!("cargo:rustc-link-search={}", ltl);
+    }
+    println!("cargo:rustc-link-arg={}", obj);
+    println!("cargo:rustc-link-arg=/SUBSYSTEM:WINDOWS,5.01");
+    for dll in delay_load {
+        println!("cargo:rustc-link-arg=/DELAYLOAD:{}", dll);
+    }
+    if !delay_load.is_empty() {
+        println!("cargo:rustc-link-arg=delayimp.lib");
+    }
+}
+
 fn main() {
+    unitech_xp_thunks(&[]);
     #[cfg(windows)]
     {
         use std::io::Write;

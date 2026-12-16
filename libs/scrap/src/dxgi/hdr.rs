@@ -421,6 +421,9 @@ unsafe fn enumerate_output6(
     device_name: &[WCHAR; 32],
 ) -> (ComPtr<IDXGIFactory1>, ComPtr<IDXGIOutput6>) {
     let mut factory: *mut c_void = ptr::null_mut();
+    if !super::dxgi_available() {
+        return (ComPtr(ptr::null_mut()), ComPtr(ptr::null_mut()));
+    }
     if CreateDXGIFactory1(&IID_IDXGIFactory1, &mut factory) != S_OK {
         return (ComPtr(ptr::null_mut()), ComPtr(ptr::null_mut()));
     }

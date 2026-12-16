@@ -47,6 +47,10 @@ impl Drop for RAIIPDHQuery {
 }
 
 pub fn start_cpu_performance_monitor() {
+    // PdhAddEnglishCounter needs Windows Vista; pdh.dll is delay-loaded in the Windows XP build.
+    if (unsafe { winapi::um::sysinfoapi::GetVersion() } & 0xff) < 6 {
+        return;
+    }
     // Code from:
     // https://learn.microsoft.com/en-us/windows/win32/perfctrs/collecting-performance-data
     // https://learn.microsoft.com/en-us/windows/win32/api/pdh/nf-pdh-pdhcollectquerydataex
