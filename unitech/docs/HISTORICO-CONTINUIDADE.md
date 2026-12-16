@@ -189,3 +189,12 @@ Wellington determinou como requisito permanente a matriz Windows XP → 11 em to
 - **Lançador único com três motores (x64, x86, xp):** execução [49749538777](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49749538777), artefato 16975794290, 47,9 MB, SHA-256 `2fb4d7e3f235189c6fbda3f3ae612ca3bf334cdd7311dac7016e1516306d85f2`. U1–U5b e o novo U6 (motor XP extraído em pasta própria e iniciado) aprovados em Windows Server 2022 x64 e em Windows 11 ARM64 real.
 - **Limite:** nada disso rodou em Windows XP, Vista, 7 ou 8.1 reais. "Sem imports ausentes" significa que o Windows XP deve conseguir carregar o programa; funcionamento (janela, ID, captura GDI, serviço, sessão) só com teste nas VMs. Rede do XP: testar em rede isolada do laboratório, sem exposição direta à internet.
 - Sem release, merge, alteração de VPS ou despesas.
+
+### 16/12/2026 (noite) — primeiro teste real em Windows XP (Claude)
+
+- **Teste do Wellington na VM Windows XP** com o lançador 49749538777:
+  1. Aberto da pasta compartilhada do VirtualBox (`Z:`): erro 0xc0000022 (acesso negado ao carregar). Copiado para a Área de Trabalho, o XP carregou o arquivo — o erro era do local, não do executável. **Orientação: sempre copiar para o disco local do XP.**
+  2. No disco local: "ponto de entrada SHCreateMemStream não encontrado em shlwapi.dll". Causa: os substitutos de import (`unitech/xp/shims.*`) tinham sido ligados só ao motor XP, não ao lançador (o decodificador de imagem da tela de abertura usa essa função). A afirmação anterior de que o lançador só importava APIs da época do XP veio do `pe-report.py`, que não confere função por função.
+- **Correção (branch `feat/legacy-windows-x86`):** `libs/portable/build.rs` liga os mesmos substitutos; o relatório do YY.Depends.Analyzer passou a cobrir também o lançador. Há uma trava no workflow do lançador para reprovar o build se faltar import obrigatório no XP/Vista (a primeira versão procurava o relatório na pasta errada; correção já commitada localmente, entra no próximo envio).
+- **Novo lançador:** execução [49907373975](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49907373975), artefato 17051117685, SHA-256 `1cb09d1357fd02e1287451783a525f0996f80d10f0a5488bee038d52102c763b`. Relatório do analisador para XP SP3 e Vista: nenhum import ausente no lançador. U1–U6 aprovados em Windows Server 2022 x64.
+- Aguardando novo teste na VM XP. Sem release, merge ou alteração de VPS.
