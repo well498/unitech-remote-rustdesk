@@ -66,6 +66,12 @@ function CloseUi {
     Start-Sleep -Seconds 2
 }
 function CloseCm { CmProcs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Seconds 3 }
+# A session is only counted as established when the controlling side logs the peer information,
+# which the engine sends after the password was accepted (a connection window alone is not proof).
+function PeerInfoCount {
+    @(Get-ChildItem "$env:APPDATA\$AppName\log" -Recurse -File -ErrorAction SilentlyContinue |
+        ForEach-Object { Select-String -Path $_.FullName -Pattern 'handle_peer_info' -ErrorAction SilentlyContinue }).Count
+}
 function Set-Policy([string]$Server, [string]$PolicyKey) {
     # 32-bit processes on 64-bit Windows read the WOW6432Node view; write both views.
     foreach ($view in '/reg:32', '/reg:64') {
@@ -177,30 +183,46 @@ Shot 'L02-instalado-tela-principal'
 CloseUi
 
 # --- L8: legacy -> legacy connection by ID and password ------------------------------------------
-Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, '--password', $Pw
+# Sciter command line: --connect <id> <password> (positional).
+$n0 = PeerInfoCount
+Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, $Pw
 Start-Sleep -Seconds 35
 Shot 'L03-sessao-legacy-para-legacy'
-Check 'L8' 'Conexao por ID e senha (Legacy x86 controla Legacy x86)' (@(CmProcs).Count -gt 0) "janela de conexao no lado controlado: $(@(CmProcs).Count -gt 0)"
+$n1 = PeerInfoCount
+Check 'L8' 'Conexao por ID e senha autenticada (Legacy x86 controla Legacy x86)' ($n1 -gt $n0 -and @(CmProcs).Count -gt 0) "sessoes autenticadas: $($n1 - $n0); janela de conexao no lado controlado: $(@(CmProcs).Count -gt 0)"
+CloseUi; CloseCm
+
+# --- L8b: wrong password is refused ---------------------------------------------------------------
+$n0 = PeerInfoCount
+Start-Process -FilePath $Exe -ArgumentList '--connect', $Id, 'SenhaErrada#123'
+Start-Sleep -Seconds 25
+Shot 'L03b-senha-incorreta'
+$n1 = PeerInfoCount
+Check 'L8b' 'Senha incorreta nao abre sessao' ($n1 -eq $n0) "sessoes autenticadas: $($n1 - $n0)"
 CloseUi; CloseCm
 
 # --- L9: modern x64 technician -> legacy x86 client ----------------------------------------------
 $Modern = if ($ModernDist) { Join-Path $ModernDist 'UNITECH-Remote-Suporte-Portable-x64.exe' } else { '' }
 if ($Modern -and (Test-Path $Modern)) {
+    $n0 = PeerInfoCount
     Start-Process -FilePath $Modern -ArgumentList '--connect', $Id, '--password', $Pw
     Start-Sleep -Seconds 60
     Shot 'L04-sessao-moderno-x64-para-legacy'
-    Check 'L9' 'Interoperabilidade: tecnico moderno x64 controla cliente Legacy x86' (@(CmProcs).Count -gt 0) "janela de conexao no lado controlado: $(@(CmProcs).Count -gt 0)"
-    Get-Process | Where-Object { $_.ProcessName -match 'UNITECH|rustdesk' } | ForEach-Object { Write-Host ("  proc {0} {1}" -f $_.ProcessName, $_.Id) }
+    $n1 = PeerInfoCount
+    Check 'L9' 'Interoperabilidade: tecnico moderno x64 controla cliente Legacy x86 (sessao autenticada)' ($n1 -gt $n0 -and @(CmProcs).Count -gt 0) "sessoes autenticadas: $($n1 - $n0); janela de conexao no lado controlado: $(@(CmProcs).Count -gt 0)"
     Get-Process | Where-Object { $_.ProcessName -match 'UNITECH|rustdesk' -and $_.Path -and ($_.Path -notlike "$(Split-Path $Exe)*") } | Stop-Process -Force -ErrorAction SilentlyContinue
     CloseUi; CloseCm
 } else {
     Record 'L9' 'Interoperabilidade: tecnico moderno x64 controla cliente Legacy x86' 'REPROVADO' 'pacote moderno x64 nao encontrado'
 }
 
-# --- L10: file transfer window (visual) ----------------------------------------------------------
-Start-Process -FilePath $Exe -ArgumentList '--file-transfer', $Id, '--password', $Pw
+# --- L10: file transfer session -------------------------------------------------------------------
+$n0 = PeerInfoCount
+Start-Process -FilePath $Exe -ArgumentList '--file-transfer', $Id, $Pw
 Start-Sleep -Seconds 30
 Shot 'L05-transferencia-de-arquivos'
+$n1 = PeerInfoCount
+Check 'L10' 'Sessao de transferencia de arquivos autenticada (Legacy x86)' ($n1 -gt $n0) "sessoes autenticadas: $($n1 - $n0)"
 CloseUi; CloseCm
 
 # --- L11: ID persistence -------------------------------------------------------------------------
@@ -241,7 +263,7 @@ Write-Host '--- hbbs.log (final) ---'
 Get-Content (Join-Path $Logs 'hbbs.log') -Tail 25 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
 
 # --- Report --------------------------------------------------------------------------------------
-$required = @('L0', 'S1', 'L1', 'L1b', 'L2', 'L2b', 'L3', 'L3b', 'L3c', 'L4', 'L4b', 'L5', 'L6', 'L8', 'L9', 'L11', 'L12', 'R1')
+$required = @('L0', 'S1', 'L1', 'L1b', 'L2', 'L2b', 'L3', 'L3b', 'L3c', 'L4', 'L4b', 'L5', 'L6', 'L8', 'L8b', 'L9', 'L10', 'L11', 'L12', 'R1')
 $missing = @($required | Where-Object { $id = $_; -not ($Results | Where-Object { $_.id -eq $id }) })
 foreach ($m in $missing) { Record $m 'Teste obrigatorio nao executado' 'REPROVADO' '' }
 $Results | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados.json')
