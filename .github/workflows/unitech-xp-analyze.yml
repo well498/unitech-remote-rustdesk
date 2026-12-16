@@ -10,6 +10,7 @@ permissions:
   actions: read
 env:
   XP_RUN_ID: "49744499228"
+  LAUNCHER_RUN_ID: "49907373975"
 jobs:
   report:
     if: github.ref == 'refs/heads/feat/legacy-windows-x86'
@@ -25,6 +26,12 @@ jobs:
           path: ./xp-lab
           run-id: ${{ env.XP_RUN_ID }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: UNITECH-Remote-Suporte-lancador-unico-CANDIDATO-INTERNO
+          path: ./launcher
+          run-id: ${{ env.LAUNCHER_RUN_ID }}
+          github-token: ${{ github.token }}
       - name: Thunks and analyzer
         shell: bash
         env:
@@ -34,6 +41,16 @@ jobs:
         shell: powershell
         run: |
           $a = Get-ChildItem .xp-thunks -Recurse -Filter 'YY.Depends.Analyzer*.exe' | Select-Object -First 1
+          Copy-Item launcher\UNITECH-Remote-Suporte.exe xp-lab\UNITECH-Remote-Suporte.exe
+          Get-FileHash xp-lab\UNITECH-Remote-Suporte.exe -Algorithm SHA256 | Format-List
+          foreach ($t in '5.1.2600', '6.0.6000') {
+            $f = 'UNITECH-Remote-Suporte.exe'
+            $out = & $a.FullName (Resolve-Path "xp-lab\$f").Path /IgnoreReady "/Target:$t" 2>&1
+            Write-Host "=== LAUNCHER target=$t exit=$LASTEXITCODE out=$out"
+            $md = @(Get-ChildItem . -Recurse -Filter "$f.md")
+            Write-Host "=== LAUNCHER reports: $($md.Count)"
+            $md | ForEach-Object { Get-Content $_.FullName -Encoding UTF8 | ForEach-Object { Write-Host ("XPL " + $_) }; Remove-Item $_.FullName }
+          }
           foreach ($t in '5.1.2600', '5.2.3790', '6.0.6000') {
             foreach ($f in 'UNITECH-Remote.exe', 'sciter.dll') {
               & $a.FullName (Resolve-Path "xp-lab\$f").Path /IgnoreReady "/Target:$t" | Out-Null
