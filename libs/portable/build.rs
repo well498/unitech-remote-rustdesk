@@ -24,7 +24,7 @@ fn unitech_xp_thunks(delay_load: &[&str]) {
 }
 
 fn main() {
-    unitech_xp_thunks(&[]);
+    unitech_xp_thunks(&["windowscodecs.dll"]);
     #[cfg(windows)]
     {
         use std::io::Write;

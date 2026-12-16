@@ -185,6 +185,13 @@ fn native_arch() -> Arch {
     }
 }
 
+/// The extraction splash decodes its image with WIC, which Windows XP x64 / SP2 may lack.
+/// windowscodecs.dll is delay-loaded in the XP build, so it is only used when present.
+#[cfg(windows)]
+pub(crate) fn splash_supported() -> bool {
+    unsafe { !winapi::um::libloaderapi::LoadLibraryA(b"windowscodecs.dll\0".as_ptr() as _).is_null() }
+}
+
 #[cfg(windows)]
 pub(crate) fn show_error(message: &str) {
     let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
