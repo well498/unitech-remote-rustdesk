@@ -100,9 +100,14 @@ jobs:
         run: |
           A=$(find .xp-thunks -iname 'YY.Depends.Analyzer*.exe' | head -1)
           if [ -z "$A" ]; then echo "analyzer not shipped in this release"; exit 0; fi
-          "$A" /? || true
-          "$A" xp-lab/UNITECH-Remote.exe /Target:5.1.2600 /IgnoreReady:1 || true
-          "$A" xp-lab/sciter.dll /Target:5.1.2600 /IgnoreReady:1 || true
+          # The analyzer writes <file>.md next to itself; with /IgnoreReady only the APIs that
+          # YY-Thunks does not cover are listed (what Windows XP SP3 still lacks for this file).
+          mkdir -p xp-report
+          for f in xp-lab/UNITECH-Remote.exe xp-lab/sciter.dll; do
+            "$A" "$f" /IgnoreReady /Target:5.1.2600 || true
+          done
+          find .xp-thunks xp-lab -name '*.md' -newer xp-lab/SHA256SUMS.txt -exec cp {} xp-report/ \; || true
+          for r in xp-report/*.md; do echo "=== XPREPORT $r"; iconv -f utf-16 -t utf-8 "$r" 2>/dev/null || cat "$r"; done | cut -c1-400 | head -400
       - name: Upload XP laboratory candidate
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
