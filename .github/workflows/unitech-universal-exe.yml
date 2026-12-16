@@ -21,6 +21,7 @@ env:
   # Engines embedded in the launcher: legacy x86 lab candidate and modern x64 build (0.1.5-alpha).
   LEGACY_RUN_ID: "49396333811"
   MODERN_RUN_ID: "49158854418"
+  XP_RUN_ID: "49726303949"
 jobs:
   launcher:
     name: Single launcher (x86, two engines)
@@ -47,6 +48,13 @@ jobs:
           path: ./engine-x64
           run-id: ${{ env.MODERN_RUN_ID }}
           github-token: ${{ github.token }}
+      - name: Download Windows XP / Vista engine
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: xp-engine-LAB-ONLY-not-approved
+          path: ./engine-xp
+          run-id: ${{ env.XP_RUN_ID }}
+          github-token: ${{ github.token }}
       - name: Assemble payload
         shell: bash
         run: |
@@ -55,6 +63,9 @@ jobs:
           mkdir -p universal/x86
           cp engine-x86/UNITECH-Remote.exe engine-x86/sciter.dll universal/x86/
           mv engine-x64 universal/x64
+          ls -la engine-xp
+          mkdir -p universal/xp
+          cp engine-xp/UNITECH-Remote.exe engine-xp/sciter.dll universal/xp/
           test -f universal/x64/UNITECH-Remote.exe
           find universal -maxdepth 2 | head -40
           (cd universal && find . -type f -print0 | sort -z | xargs -0 sha256sum) > payload-sha256.txt
@@ -86,7 +97,7 @@ jobs:
           cp target/release/rustdesk-portable-packer.exe dist/UNITECH-Remote-Suporte.exe
           cp payload-sha256.txt dist/
           git rev-parse HEAD > dist/source-sha.txt
-          printf '%s\n' 'CANDIDATO INTERNO - somente homologacao. Nao distribuir a clientes.' "Motor moderno x64: execucao $MODERN_RUN_ID. Motor legado x86: execucao $LEGACY_RUN_ID." > dist/LEIA-ME.txt
+          printf '%s\n' 'CANDIDATO INTERNO - somente homologacao. Nao distribuir a clientes.' "Motor moderno x64: execucao $MODERN_RUN_ID. Motor legado x86: execucao $LEGACY_RUN_ID. Motor XP/Vista: execucao $XP_RUN_ID (experimental)." > dist/LEIA-ME.txt
           (cd dist && sha256sum UNITECH-Remote-Suporte.exe > SHA256SUMS.txt && cat SHA256SUMS.txt && ls -la)
       - name: Run launcher tests
         shell: powershell
