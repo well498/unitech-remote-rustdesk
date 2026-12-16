@@ -124,9 +124,20 @@ $exeI = Installed-Exe
 Check 'U5' 'Instalacao opcional pelo lancador (motor legado): servico em execucao' ($svc -and $svc.Status -eq 'Running' -and (Machine $exeI) -eq '0x14c' -and (Test-Path (Join-Path (Split-Path $exeI) 'sciter.dll'))) "status=$($svc.Status) exe='$exeI' machine=$(Machine $exeI)"
 Check 'U5b' 'Desinstalacao do motor legado' (Uninstall $exeI) ''
 
+# --- U6: Windows XP / Vista engine (forced on this host; automatic on Windows XP and Vista) -------
+$XpDir = Join-Path $env:LOCALAPPDATA 'unitech-remote-xp'
+[void](Start-Launcher 'xp' @())
+Start-Sleep -Seconds 50
+$ui = @(UiProcs)
+$path = ($ui | Select-Object -First 1).ExecutablePath
+$titles = @(Get-Process -Name $AppName -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | ForEach-Object { $_.MainWindowTitle })
+Shot 'U06-motor-xp'
+Check 'U6' 'Motor Windows XP/Vista extraido em pasta propria e iniciado, portatil' ($ui.Count -gt 0 -and $path -like "$XpDir\*" -and (Machine $path) -eq '0x14c' -and (Test-Path (Join-Path $XpDir 'sciter.dll'))) "caminho='$path' machine=$(Machine $path) titulos=$($titles -join ' | ')"
+KillAll
+
 foreach ($view in '/reg:32', '/reg:64') { & reg.exe delete 'HKLM\SOFTWARE\Policies\UNITECH BRASIL\UNITECH Remote' /f $view 2>$null | Out-Null }
 
-$required = @('U1', 'U2', 'U3', 'U3b', 'U4', 'U4b', 'U5', 'U5b')
+$required = @('U1', 'U2', 'U3', 'U3b', 'U4', 'U4b', 'U5', 'U5b', 'U6')
 $missing = @($required | Where-Object { $id = $_; -not ($Results | Where-Object { $_.id -eq $id }) })
 foreach ($m in $missing) { Record $m 'Teste obrigatorio nao executado' 'REPROVADO' '' }
 $Results | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados.json')
