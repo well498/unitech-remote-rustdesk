@@ -2602,6 +2602,10 @@ pub fn elevate_or_run_as_system(is_setup: bool, is_elevate: bool, is_run_as_syst
 
 pub fn is_elevated(process_id: Option<DWORD>) -> ResultType<bool> {
     use base::platform::windows::RAIIHandle;
+    // Windows XP: no elevation and none of the Vista process/token queries used below.
+    if super::windows_xp::lacks_pipe_peer_api() {
+        return super::windows_xp::is_admin_process(process_id);
+    }
     unsafe {
         let handle: HANDLE = match process_id {
             Some(process_id) => OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, process_id),

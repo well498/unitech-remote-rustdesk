@@ -16,6 +16,7 @@ extern "system" {
     fn GetModuleHandleA(name: *const u8) -> Handle;
     fn GetProcAddress(module: Handle, name: *const u8) -> *const c_void;
     fn GetCurrentThread() -> Handle;
+    fn OpenProcess(access: u32, inherit: i32, process_id: u32) -> Handle;
     fn CloseHandle(handle: Handle) -> i32;
 }
 
@@ -23,6 +24,8 @@ extern "system" {
 extern "system" {
     fn ImpersonateNamedPipeClient(pipe: Handle) -> i32;
     fn RevertToSelf() -> i32;
+    fn OpenProcessToken(process: Handle, access: u32, token: *mut Handle) -> i32;
+    fn DuplicateToken(token: Handle, level: u32, duplicate: *mut Handle) -> i32;
     fn OpenThreadToken(thread: Handle, access: u32, as_self: i32, token: *mut Handle) -> i32;
     fn GetTokenInformation(token: Handle, class: u32, info: *mut c_void, len: u32, ret: *mut u32) -> i32;
     fn IsWellKnownSid(sid: *mut c_void, kind: u32) -> i32;
@@ -30,7 +33,10 @@ extern "system" {
     fn CheckTokenMembership(token: Handle, sid: *mut c_void, is_member: *mut i32) -> i32;
 }
 
+const TOKEN_DUPLICATE: u32 = 0x0002;
 const TOKEN_QUERY: u32 = 0x0008;
+const PROCESS_QUERY_INFORMATION: u32 = 0x0400;
+const SECURITY_IDENTIFICATION: u32 = 1;
 const TOKEN_USER: u32 = 1;
 const TOKEN_SESSION_ID: u32 = 12;
 const WIN_LOCAL_SYSTEM_SID: u32 = 22;
@@ -100,21 +106,57 @@ unsafe fn read_identity(token: Handle) -> ResultType<PipePeerIdentity> {
     ) != 0)
         .then_some(session);
 
-    let mut admins = [0u64; 16];
-    let mut admins_len = std::mem::size_of_val(&admins) as u32;
-    let mut member = 0i32;
-    let is_admin = CreateWellKnownSid(
-        WIN_BUILTIN_ADMINISTRATORS_SID,
-        std::ptr::null_mut(),
-        admins.as_mut_ptr() as _,
-        &mut admins_len,
-    ) != 0
-        && CheckTokenMembership(token, admins.as_mut_ptr() as _, &mut member) != 0
-        && member != 0;
+    let is_admin = is_admin_token(token);
 
     Ok(PipePeerIdentity {
         is_system,
         session_id,
         is_admin,
     })
+}
+
+unsafe fn is_admin_token(token: Handle) -> bool {
+    let mut admins = [0u64; 16];
+    let mut admins_len = std::mem::size_of_val(&admins) as u32;
+    let mut member = 0i32;
+    CreateWellKnownSid(
+        WIN_BUILTIN_ADMINISTRATORS_SID,
+        std::ptr::null_mut(),
+        admins.as_mut_ptr() as _,
+        &mut admins_len,
+    ) != 0
+        && CheckTokenMembership(token, admins.as_mut_ptr() as _, &mut member) != 0
+        && member != 0
+}
+
+/// Windows XP has no elevation (no UAC): a process is "elevated" when it runs as an administrator.
+pub fn is_admin_process(process_id: Option<u32>) -> ResultType<bool> {
+    unsafe {
+        let Some(process_id) = process_id else {
+            // A null token means "the caller".
+            return Ok(is_admin_token(std::ptr::null_mut()));
+        };
+        let process = OpenProcess(PROCESS_QUERY_INFORMATION, 0, process_id);
+        if process.is_null() {
+            bail!("Failed to open process, error {}", std::io::Error::last_os_error());
+        }
+        let mut token: Handle = std::ptr::null_mut();
+        let opened = OpenProcessToken(process, TOKEN_QUERY | TOKEN_DUPLICATE, &mut token);
+        let open_error = std::io::Error::last_os_error();
+        CloseHandle(process);
+        if opened == 0 {
+            bail!("Failed to open process token, error {}", open_error);
+        }
+        // CheckTokenMembership needs an impersonation token.
+        let mut identification: Handle = std::ptr::null_mut();
+        let duplicated = DuplicateToken(token, SECURITY_IDENTIFICATION, &mut identification);
+        let duplicate_error = std::io::Error::last_os_error();
+        CloseHandle(token);
+        if duplicated == 0 {
+            bail!("Failed to duplicate process token, error {}", duplicate_error);
+        }
+        let is_admin = is_admin_token(identification);
+        CloseHandle(identification);
+        Ok(is_admin)
+    }
 }
