@@ -17,7 +17,7 @@ concurrency:
 env:
   # Lab candidate under test (run of "UNITECH Legacy x86 - feasibility") and the modern x64
   # build used as the technician side in the interoperability test.
-  LEGACY_RUN_ID: "49396333811"
+  LEGACY_RUN_ID: "52146431163"
   MODERN_RUN_ID: "49158854418"
 jobs:
   e2e:

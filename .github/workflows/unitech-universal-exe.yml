@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 env:
   # Engines embedded in the launcher: legacy x86 lab candidate and modern x64 build (0.1.5-alpha).
-  LEGACY_RUN_ID: "49396333811"
+  LEGACY_RUN_ID: "52146431163"
   MODERN_RUN_ID: "49158854418"
   XP_RUN_ID: "49744499228"
 jobs:
@@ -129,14 +129,14 @@ jobs:
         with:
           name: UNITECH-Remote-Suporte-lancador-unico-CANDIDATO-INTERNO
           path: dist/
-          retention-days: 30
+          retention-days: 90
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: lancador-unico-testes
           path: ./e2e-universal
-          retention-days: 30
+          retention-days: 90
   launcher-arm64:
     name: Single launcher on Windows 11 ARM64 (real ARM64 host)
     needs: [launcher]
@@ -168,4 +168,4 @@ jobs:
         with:
           name: lancador-unico-testes-arm64
           path: ./e2e-universal-arm64
-          retention-days: 30
+          retention-days: 90
