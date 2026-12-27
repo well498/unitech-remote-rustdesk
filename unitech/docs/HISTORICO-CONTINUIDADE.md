@@ -225,3 +225,14 @@ Wellington determinou como requisito permanente a matriz Windows XP → 11 em to
 - **Resultado no CI:** motor XP 52158585418 — L0–L12 e R1 aprovados em hospedeiro moderno. Lançador [52165322273](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52165322273), artefato 17998419021, SHA-256 `0165bcf2982b4359ed96b632273b1137d63f8beaa34ce8f2e299fc6241a3f1d2`; U1–U6b aprovados em Windows Server 2022 x64 e trava de API do XP sem pendências; ARM64 ainda rodando no momento do registro.
 - **Pendente:** os motores moderno x64 e legado x86 embutidos ainda são os builds anteriores (sem a cópia vendorizada); recompilar e retestar antes de qualquer candidato. Novo teste no XP real.
 - Sem release, merge ou alteração de VPS.
+
+### 27/12/2026 (noite) — XP real: pipes e sciter.dll carregam; interface ainda não abre (Claude)
+
+- **Teste no XP real (17:35) com o lançador 52165322273 / motor 52158585418:** pipes iniciados sem o erro 87 e `sciter.dll` carregado (`Ok(())`) — as correções do `PIPE_REJECT_REMOTE_CLIENTS` e do GDI+ no manifesto estão **confirmadas em XP SP3 real**. Erros 11001 são a máquina sem internet.
+- **Falha restante:** a thread da interface não registra mais nada depois de carregar o `sciter.dll` (as linhas "ui: ..." não aparecem) e o motor aborta em menos de 8 s: pânico em `std/thread/mod.rs:1519` (`JoinInner::join`, `Arc::get_mut` devolvendo `None`), thread sem nome, código 0xC0000005 (o `int 29h` do abort).
+- **Hipótese (não confirmada):** o XP não dá armazenamento local de thread (TLS implícito) a DLLs carregadas com `LoadLibrary`; o `sciter.dll` tem diretório TLS, então no XP suas variáveis caem sobre o TLS do próprio executável e corrompem o estado do Rust (nome da thread, registro, etc.).
+- **Correção (só no build XP):** `build.rs` gera uma biblioteca de importação para `SciterAPI` e o motor passa a ter `sciter.dll` como dependência de carga (`cfg unitech_xp_sciter_import`, `src/platform/windows_xp.rs`). Conferido com `dumpbin /dependents`: `sciter.dll` aparece entre as bibliotecas de carga do motor.
+- O relatório de erro fatal inclui `PILHA (RVA)` (commit 26401f3) e o mapa do linker fica no artefato `xp-engine-linker-map` do build do motor, para resolver os endereços.
+- **CI:** motor XP 52176279002 — L0–L12 e R1 aprovados em hospedeiro moderno. Lançador [52183656164](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52183656164), artefato 18004978596, SHA-256 `509b4b485a63bfe70b584a1eb3b535311058235b610fb385bec498e8adbfe545`; U1–U6b aprovados em Windows Server 2022 x64; ARM64 ainda rodando no momento do registro.
+- Observação de processo: uma compilação foi desperdiçada porque reenviei, por engano, relatório de pilha e mapa que já estavam no commit 26401f3; removido no commit seguinte.
+- Sem release, merge ou alteração de VPS.
