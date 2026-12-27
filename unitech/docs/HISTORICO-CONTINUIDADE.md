@@ -198,3 +198,14 @@ Wellington determinou como requisito permanente a matriz Windows XP → 11 em to
 - **Correção (branch `feat/legacy-windows-x86`):** `libs/portable/build.rs` liga os mesmos substitutos; o relatório do YY.Depends.Analyzer passou a cobrir também o lançador. Há uma trava no workflow do lançador para reprovar o build se faltar import obrigatório no XP/Vista (a primeira versão procurava o relatório na pasta errada; correção já commitada localmente, entra no próximo envio).
 - **Novo lançador:** execução [49907373975](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49907373975), artefato 17051117685, SHA-256 `1cb09d1357fd02e1287451783a525f0996f80d10f0a5488bee038d52102c763b`. Relatório do analisador para XP SP3 e Vista: nenhum import ausente no lançador. U1–U6 aprovados em Windows Server 2022 x64.
 - Aguardando novo teste na VM XP. Sem release, merge ou alteração de VPS.
+
+### 27/12/2026 — XP real: abre e fecha em silêncio; lançador com diagnóstico (Claude)
+
+- **Teste do Wellington em PC próprio de bancada, Windows XP Professional SP3 (Core 2 Duo T7250, 2 GB)**, com o lançador 49907373975: duplo clique, nenhuma janela, nenhuma mensagem; o Gerenciador de Tarefas não mostra nenhum processo UNITECH. O erro do `SHCreateMemStream` não apareceu mais (correção confirmada em XP real).
+- **Correções no lançador (`libs/portable`, branch `feat/legacy-windows-x86`):**
+  - `diag.rs`: em Windows XP/Vista/7 (ou com `UNITECH_REMOTE_DIAG=1`) grava cada etapa em `UNITECH-Remote-Suporte-diagnostico.txt`, inclusive pânico do lançador e o código de saída do motor se ele encerrar em menos de 8 s.
+  - `local_data_dir()`: se o Windows não informa a pasta de dados locais pelo método novo, tenta `%LOCALAPPDATA%`, `%USERPROFILE%\Local Settings\Application Data`, `%APPDATA%` e a pasta temporária. Antes o lançador desistia em silêncio.
+  - Entradas/saídas padrão nulas ao iniciar o motor em todo Windows anterior ao 8 (antes só no 7).
+  - As duas últimas são hipóteses para a falha silenciosa; não há confirmação sem o XP.
+- **Artefatos:** o motor legado x86 (retenção de 7 dias) tinha expirado; recompilado na execução 52146431163 (retenção 90 dias), suíte funcional do legado reaprovada (52149817199). Lançador: execução [52149817153](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52149817153), artefato 17992553928, SHA-256 `3841fb38333e4df4aa4c89dc7766b4a93f81e704784fa6a6485ce8b0a7ea8ea6`; U1–U6b aprovados em Windows Server 2022 x64; relatório de APIs sem pendências para XP SP3 e Vista. O teste em Windows 11 ARM64 dessa execução ainda rodava no momento do registro.
+- Aguardando o arquivo de diagnóstico do XP real. Sem release, merge ou alteração de VPS.

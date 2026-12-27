@@ -2,9 +2,9 @@
 
 Arquivo: `UNITECH-Remote-Suporte.exe` (um só arquivo, portátil, instalação opcional).
 Origem: artefato `UNITECH-Remote-Suporte-lancador-unico-CANDIDATO-INTERNO` da execução
-[49907373975](https://github.com/well498/unitech-remote-rustdesk/actions/runs/49907373975)
+[52149817153](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52149817153)
 (branch `feat/legacy-windows-x86`). SHA-256:
-`1cb09d1357fd02e1287451783a525f0996f80d10f0a5488bee038d52102c763b`. Não é release; não distribuir a clientes.
+`3841fb38333e4df4aa4c89dc7766b4a93f81e704784fa6a6485ce8b0a7ea8ea6`. Não é release; não distribuir a clientes.
 
 ## O que o lançador faz
 | Sistema | Motor escolhido | Situação |
@@ -53,3 +53,10 @@ exposição direta à internet. Abrir o mesmo `UNITECH-Remote-Suporte.exe` na VM
 
 Qualquer mensagem de erro: foto da tela com o texto completo (nome da DLL ou da função). Os arquivos
 de registro ficam em `%APPDATA%\UNITECH-Remote\log`.
+
+## Arquivo de diagnóstico (Windows XP, Vista e 7)
+Nesses sistemas o lançador grava as etapas da abertura em `UNITECH-Remote-Suporte-diagnostico.txt`,
+ao lado do `.exe` e na pasta temporária do usuário. Registra apenas as etapas (Windows detectado,
+motor escolhido, pasta de extração, arquivos, se o motor iniciou e, se encerrou em menos de 8 s,
+o código de saída). Não registra ID, senha nem conteúdo de tela. Em qualquer falha sem mensagem,
+enviar esse arquivo.
