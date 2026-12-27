@@ -30,6 +30,14 @@ fn targets() -> Vec<PathBuf> {
     targets
 }
 
+/// File the engine appends its own fatal errors to (next to the launcher).
+pub(crate) fn engine_report_file() -> Option<PathBuf> {
+    if !enabled() {
+        return None;
+    }
+    targets().into_iter().next()
+}
+
 pub(crate) fn log(message: &str) {
     if !enabled() {
         return;

@@ -255,6 +255,9 @@ fn execute(path: PathBuf, args: Vec<String>, _ui: bool) {
     }
 
     cmd.env(APPNAME_RUNTIME_ENV_KEY, exe_name);
+    if let Some(file) = diag::engine_report_file() {
+        cmd.env("UNITECH_REMOTE_DIAG_FILE", file);
+    }
     if use_null_stdio() {
         cmd.stdin(Stdio::null())
             .stdout(Stdio::null())
