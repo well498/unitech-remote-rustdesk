@@ -8,6 +8,7 @@ use std::{
 use bin_reader::{normalize_path, BinaryReader};
 
 pub mod bin_reader;
+mod diag;
 #[cfg(windows)]
 mod ui;
 mod variant;
@@ -36,6 +37,22 @@ fn app_dir_name(exe: &str) -> String {
         .map(|stem| stem.trim().to_lowercase())
         .filter(|stem| !stem.is_empty())
         .unwrap_or_else(|| APP_PREFIX.to_owned())
+}
+
+/// Per-user local data folder. Windows XP has no known-folder API nor %LOCALAPPDATA%, so the
+/// classic locations are tried before giving up.
+pub(crate) fn local_data_dir() -> Option<PathBuf> {
+    let existing = |path: PathBuf| if path.is_dir() { Some(path) } else { None };
+    dirs::data_local_dir()
+        .and_then(existing)
+        .or_else(|| std::env::var_os("LOCALAPPDATA").map(PathBuf::from).and_then(existing))
+        .or_else(|| {
+            std::env::var_os("USERPROFILE")
+                .map(|profile| PathBuf::from(profile).join("Local Settings").join("Application Data"))
+                .and_then(existing)
+        })
+        .or_else(|| std::env::var_os("APPDATA").map(PathBuf::from).and_then(existing))
+        .or_else(|| existing(std::env::temp_dir()))
 }
 
 fn is_timestamp_matches(dir: &Path, ts: &mut u64) -> bool {
@@ -166,13 +183,15 @@ fn setup(
         dir
     } else {
         // home dir
-        if let Some(dir) = dirs::data_local_dir() {
+        if let Some(dir) = local_data_dir() {
             dir.join(app_dir_name(&reader.exe))
         } else {
             eprintln!("not found data local dir");
+            diag::log("ERRO: pasta de dados locais do usuario nao encontrada");
             return None;
         }
     };
+    diag::log(&format!("pasta de extracao: {}", dir.display()));
 
     let mut ts = 0;
     if clear || !is_timestamp_matches(&dir, &mut ts) {
@@ -187,6 +206,13 @@ fn setup(
     metadata_paths.extend(remove_dropped_package_files(&dir, &reader.package_paths));
     for file in reader.files.iter() {
         file.write_to_file(&dir);
+        if diag::enabled() {
+            let written = dir.join(&file.path);
+            match std::fs::metadata(&written) {
+                Ok(meta) => diag::log(&format!("arquivo {} ({} bytes)", file.path, meta.len())),
+                Err(error) => diag::log(&format!("ERRO: arquivo {} nao gravado: {}", file.path, error)),
+            }
+        }
     }
     write_meta(&dir, ts, &metadata_paths);
     #[cfg(windows)]
@@ -201,37 +227,18 @@ fn use_null_stdio() -> bool {
     {
         // When running in CMD on Windows 7, using Stdio::inherit() with spawn returns an "invalid handle" error.
         // Since using Stdio::null() didn’t cause any issues, and determining whether the program is launched from CMD or by double-clicking would require calling more APIs during startup, we also use Stdio::null() when launched by double-clicking on Windows 7.
-        let is_windows_7 = is_windows_7();
-        println!("is windows7: {}", is_windows_7);
-        return is_windows_7;
+        // The same holds for every Windows before 8 (XP and Vista included).
+        let legacy = variant::is_legacy_windows();
+        println!("legacy windows: {}", legacy);
+        return legacy;
     }
     #[cfg(not(windows))]
     false
 }
 
-#[cfg(windows)]
-fn is_windows_7() -> bool {
-    use windows::Wdk::System::SystemServices::RtlGetVersion;
-    use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
-
-    unsafe {
-        let mut version_info = OSVERSIONINFOW::default();
-        version_info.dwOSVersionInfoSize = std::mem::size_of::<OSVERSIONINFOW>() as u32;
-
-        if RtlGetVersion(&mut version_info).is_ok() {
-            // Windows 7 is version 6.1
-            println!(
-                "Windows version: {}.{}",
-                version_info.dwMajorVersion, version_info.dwMinorVersion
-            );
-            return version_info.dwMajorVersion == 6 && version_info.dwMinorVersion == 1;
-        }
-    }
-    false
-}
-
 fn execute(path: PathBuf, args: Vec<String>, _ui: bool) {
     println!("executing {}", path.display());
+    diag::log(&format!("executavel do motor: {} args={:?}", path.display(), args));
     // setup env
     let exe = std::env::current_exe().unwrap_or_default();
     let exe_name = exe.file_name().unwrap_or_default();
@@ -257,7 +264,26 @@ fn execute(path: PathBuf, args: Vec<String>, _ui: bool) {
             .stdout(Stdio::inherit())
             .stderr(Stdio::inherit());
     }
-    let _child = cmd.spawn();
+    #[allow(unused_mut)]
+    let mut _child = cmd.spawn();
+    match _child.as_mut() {
+        Ok(child) => {
+            diag::log(&format!("motor iniciado, processo {}", child.id()));
+            if diag::enabled() {
+                // An engine that cannot run on this Windows ends within moments.
+                std::thread::sleep(std::time::Duration::from_secs(8));
+                match child.try_wait() {
+                    Ok(Some(status)) => diag::log(&format!(
+                        "ERRO: o motor encerrou em menos de 8 s, codigo {:#x}",
+                        status.code().unwrap_or(-1)
+                    )),
+                    Ok(None) => diag::log("motor continua em execucao apos 8 s"),
+                    Err(error) => diag::log(&format!("estado do motor desconhecido: {}", error)),
+                }
+            }
+        }
+        Err(error) => diag::log(&format!("ERRO: o motor nao pode ser iniciado: {}", error)),
+    }
 
     #[cfg(windows)]
     if _ui {
@@ -273,6 +299,12 @@ fn execute(path: PathBuf, args: Vec<String>, _ui: bool) {
 }
 
 fn main() -> Result<(), String> {
+    diag::install_panic_hook();
+    #[cfg(windows)]
+    if variant::is_legacy_windows() {
+        diag::enable();
+    }
+    diag::log(&format!("--- lancador {} iniciado", env!("CARGO_PKG_VERSION")));
     let mut args = Vec::new();
     let mut arg_exe = Default::default();
     let mut i = 0;
@@ -299,11 +331,16 @@ fn main() -> Result<(), String> {
 
     let mut ui = false;
     #[allow(unused_mut)]
-    let mut reader = BinaryReader::new()?;
+    let mut reader = BinaryReader::new().map_err(|error| {
+        diag::log(&format!("ERRO: pacote interno ilegivel: {}", error));
+        error
+    })?;
+    diag::log(&format!("pacote interno lido: {} arquivos", reader.files.len()));
     #[cfg(windows)]
     let engine_dir = match variant::select(&mut reader) {
         Ok(dir) => dir,
         Err(message) => {
+            diag::log(&format!("ERRO: {}", message));
             variant::show_error(&message);
             return Err(message);
         }

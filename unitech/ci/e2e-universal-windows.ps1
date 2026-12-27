@@ -126,6 +126,9 @@ Check 'U5b' 'Desinstalacao do motor legado' (Uninstall $exeI) ''
 
 # --- U6: Windows XP / Vista engine (forced on this host; automatic on Windows XP and Vista) -------
 $XpDir = Join-Path $env:LOCALAPPDATA 'unitech-remote-xp'
+$DiagFile = Join-Path $env:TEMP 'UNITECH-Remote-Suporte-diagnostico.txt'
+Remove-Item $DiagFile -Force -ErrorAction SilentlyContinue
+$env:UNITECH_REMOTE_DIAG = '1'
 [void](Start-Launcher 'xp' @())
 Start-Sleep -Seconds 50
 $ui = @(UiProcs)
@@ -133,11 +136,15 @@ $path = ($ui | Select-Object -First 1).ExecutablePath
 $titles = @(Get-Process -Name $AppName -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | ForEach-Object { $_.MainWindowTitle })
 Shot 'U06-motor-xp'
 Check 'U6' 'Motor Windows XP/Vista extraido em pasta propria e iniciado, portatil' ($ui.Count -gt 0 -and $path -like "$XpDir\*" -and (Machine $path) -eq '0x14c' -and (Test-Path (Join-Path $XpDir 'sciter.dll'))) "caminho='$path' machine=$(Machine $path) titulos=$($titles -join ' | ')"
+$env:UNITECH_REMOTE_DIAG = $null
+$diag = if (Test-Path $DiagFile) { Get-Content $DiagFile -Raw } else { '' }
+Write-Host "--- diagnostico`n$diag"
+Check 'U6b' 'Diagnostico de inicializacao registra motor escolhido e motor em execucao' ($diag -match 'motor escolhido xp' -and $diag -match 'motor continua em execucao' -and $diag -notmatch 'ERRO') "bytes=$($diag.Length)"
 KillAll
 
 foreach ($view in '/reg:32', '/reg:64') { & reg.exe delete 'HKLM\SOFTWARE\Policies\UNITECH BRASIL\UNITECH Remote' /f $view 2>$null | Out-Null }
 
-$required = @('U1', 'U2', 'U3', 'U3b', 'U4', 'U4b', 'U5', 'U5b', 'U6')
+$required = @('U1', 'U2', 'U3', 'U3b', 'U4', 'U4b', 'U5', 'U5b', 'U6', 'U6b')
 $missing = @($required | Where-Object { $id = $_; -not ($Results | Where-Object { $_.id -eq $id }) })
 foreach ($m in $missing) { Record $m 'Teste obrigatorio nao executado' 'REPROVADO' '' }
 $Results | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 (Join-Path $Out 'resultados.json')

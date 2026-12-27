@@ -128,7 +128,15 @@ pub(crate) fn select(reader: &mut BinaryReader) -> Result<Option<PathBuf>, Strin
     let forced = std::env::var(ENGINE_ENV_KEY).ok().map(|v| v.trim().to_lowercase());
     let engine = pick(os, &available, forced.as_deref()).map_err(|_| UNSUPPORTED_MESSAGE.to_owned())?;
     println!("windows {:?}, engine {}", os, engine);
-    Ok(apply(reader, engine, dirs::data_local_dir()))
+    crate::diag::log(&format!("windows {:?}, motores embutidos {:?}, motor escolhido {}", os, available, engine));
+    Ok(apply(reader, engine, crate::local_data_dir()))
+}
+
+/// Windows XP, Vista and 7: started without usable standard handles and prone to silent failures.
+#[cfg(windows)]
+pub(crate) fn is_legacy_windows() -> bool {
+    let os = os();
+    os.major != 0 && (os.major < 6 || (os.major == 6 && os.minor < 2))
 }
 
 #[cfg(windows)]
