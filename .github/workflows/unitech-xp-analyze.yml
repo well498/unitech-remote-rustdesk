@@ -78,3 +78,16 @@ jobs:
           Write-Host "CRASH base=$('0x{0:X}' -f $base) va=$('0x{0:X}' -f ($base + $rva)) range=$from..$to"
           $headers | Select-String 'entry point|subsystem version|\.text|\.rdata|virtual address|virtual size' | Select-Object -First 30 | ForEach-Object { Write-Host ("CRASHHDR " + $_.Line) }
           & $dumpbin /disasm:nobytes "/range:$from,$to" $exe | ForEach-Object { Write-Host ("CRASHASM " + $_) }
+      - name: sciter.dll headers and imported libraries
+        shell: powershell
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object { $_.FullName -match 'Hostx64\\x86' } | Select-Object -First 1).FullName
+          $dll = (Resolve-Path 'xp-lab\sciter.dll').Path
+          Get-FileHash $dll -Algorithm SHA256 | Format-List
+          (Get-Item $dll).VersionInfo | Format-List FileVersion, ProductVersion, FileDescription
+          & $dumpbin /headers $dll | Select-String 'machine|time date|linker version|operating system version|image version|subsystem version|subsystem|DLL characteristics|Dynamic base|NX compatible|characteristics' | ForEach-Object { Write-Host ("SCIHDR " + $_.Line) }
+          & $dumpbin /dependents $dll | ForEach-Object { Write-Host ("SCIDEP " + $_) }
+          & $dumpbin /imports $dll | Select-String '^\s+\S+\.(dll|DLL|drv)\s*$|Delay' | ForEach-Object { Write-Host ("SCIIMP " + $_.Line) }
+          & $dumpbin /loadconfig $dll | Select-Object -First 40 | ForEach-Object { Write-Host ("SCICFG " + $_) }
+          & $dumpbin /tls $dll | Select-Object -First 25 | ForEach-Object { Write-Host ("SCITLS " + $_) }
