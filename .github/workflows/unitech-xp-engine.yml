@@ -97,8 +97,6 @@ jobs:
           set -euo pipefail
           mkdir -p xp-lab
           cp target/release/rustdesk.exe xp-lab/UNITECH-Remote.exe
-          MAP=$(find . -maxdepth 4 -name rustdesk-xp.map | head -1); echo "map: $MAP"; ls -la "$MAP"
-          mkdir -p xp-map && cp "$MAP" xp-map/ && gzip -9 xp-map/rustdesk-xp.map
           curl --fail --location --retry 3 -o xp-lab/sciter.dll https://github.com/c-smile/sciter-sdk/raw/f33df075d9eb2f8d252cb88f1b2c8096e56197ed/bin.win/x32/sciter.dll
           echo "285f3e6a051a7c61845cd7e4d2120781b6bdf411239f70a85c65b38a52d38f28  xp-lab/sciter.dll" | sha256sum -c -
           git rev-parse HEAD > xp-lab/source-sha.txt
@@ -119,12 +117,6 @@ jobs:
           name: xp-engine-linker-map
           path: target/xp-engine.map
           if-no-files-found: error
-          retention-days: 90
-      - name: Upload linker map
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: xp-engine-linker-map
-          path: xp-map/
           retention-days: 90
       - name: Upload XP laboratory candidate
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

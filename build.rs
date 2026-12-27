@@ -145,8 +145,6 @@ fn unitech_xp_thunks(delay_load: &[&str]) {
         println!("cargo:rustc-link-search=native={}", out.display());
         println!("cargo:rustc-cfg=unitech_xp_sciter_import");
     }
-    // Linker map of the XP engine, to resolve the addresses of its fatal error report.
-    println!("cargo:rustc-link-arg-bin=rustdesk=/MAP:rustdesk-xp.map");
     // Import shims for the APIs that neither Windows XP nor YY-Thunks provide.
     println!("cargo:rerun-if-changed=unitech/xp/shims.c");
     println!("cargo:rerun-if-changed=unitech/xp/shims.asm");
