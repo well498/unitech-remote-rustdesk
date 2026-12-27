@@ -9,7 +9,7 @@ permissions:
   contents: read
   actions: read
 env:
-  XP_RUN_ID: "52158585418"
+  XP_RUN_ID: "52176279002"
   LAUNCHER_RUN_ID: "49907373975"
 jobs:
   report:
@@ -91,3 +91,4 @@ jobs:
           & $dumpbin /imports $dll | Select-String '^\s+\S+\.(dll|DLL|drv)\s*$|Delay' | ForEach-Object { Write-Host ("SCIIMP " + $_.Line) }
           & $dumpbin /loadconfig $dll | Select-Object -First 40 | ForEach-Object { Write-Host ("SCICFG " + $_) }
           & $dumpbin /tls $dll | Select-Object -First 25 | ForEach-Object { Write-Host ("SCITLS " + $_) }
+          & $dumpbin /dependents (Resolve-Path 'xp-lab\UNITECH-Remote.exe').Path | Select-String '\.(dll|DLL|drv|DRV)\s*$' | ForEach-Object { Write-Host ("ENGDEP " + $_.Line.Trim()) }
