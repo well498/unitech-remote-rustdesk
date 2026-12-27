@@ -144,11 +144,11 @@ jobs:
           name: legacy-x86-LAB-ONLY-not-approved
           path: legacy-lab/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Preserve evidence only (no distributable)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: legacy-x86-feasibility-evidence
           path: legacy-evidence/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
