@@ -61,3 +61,20 @@ jobs:
               }
             }
           }
+      - name: Crash site (RVA reported by Windows XP)
+        shell: powershell
+        env:
+          CRASH_RVA: "0xc4c615"
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = (Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object { $_.FullName -match 'Hostx64\\x86' } | Select-Object -First 1).FullName
+          $exe = (Resolve-Path 'xp-lab\UNITECH-Remote.exe').Path
+          Get-FileHash $exe -Algorithm SHA256 | Format-List
+          $headers = & $dumpbin /headers $exe
+          $base = [Convert]::ToInt64((($headers | Select-String 'image base').Line.Trim() -split '\s+')[0], 16)
+          $rva = [Convert]::ToInt64($env:CRASH_RVA, 16)
+          $from = '0x{0:X}' -f ($base + $rva - 0x140)
+          $to = '0x{0:X}' -f ($base + $rva + 0x40)
+          Write-Host "CRASH base=$('0x{0:X}' -f $base) va=$('0x{0:X}' -f ($base + $rva)) range=$from..$to"
+          $headers | Select-String 'entry point|subsystem version|\.text|\.rdata|virtual address|virtual size' | Select-Object -First 30 | ForEach-Object { Write-Host ("CRASHHDR " + $_.Line) }
+          & $dumpbin /disasm:nobytes "/range:$from,$to" $exe | ForEach-Object { Write-Host ("CRASHASM " + $_) }
