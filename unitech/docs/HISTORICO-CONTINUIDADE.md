@@ -209,3 +209,19 @@ Wellington determinou como requisito permanente a matriz Windows XP → 11 em to
   - As duas últimas são hipóteses para a falha silenciosa; não há confirmação sem o XP.
 - **Artefatos:** o motor legado x86 (retenção de 7 dias) tinha expirado; recompilado na execução 52146431163 (retenção 90 dias), suíte funcional do legado reaprovada (52149817199). Lançador: execução [52149817153](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52149817153), artefato 17992553928, SHA-256 `3841fb38333e4df4aa4c89dc7766b4a93f81e704784fa6a6485ce8b0a7ea8ea6`; U1–U6b aprovados em Windows Server 2022 x64; relatório de APIs sem pendências para XP SP3 e Vista. O teste em Windows 11 ARM64 dessa execução ainda rodava no momento do registro.
 - Aguardando o arquivo de diagnóstico do XP real. Sem release, merge ou alteração de VPS.
+
+### 27/12/2026 (tarde) — primeiro registro do motor em Windows XP SP3 real (Claude)
+
+- **Lançador 52149817153 no XP real:** funcionou por completo. Diagnóstico: `windows 5.1 build 2600 x86`, motor escolhido `xp`, extração em `...\Configurações locais\Dados de aplicativos\unitech-remote-xp`, motor iniciado. (Antes disso o Wellington havia testado por engano o pacote do projeto anterior `unitech-remote`, que não é deste repositório.)
+- **Motor XP (build 49744499228) fechou com a tela de erro do Windows**, `Offset 00c4c615`. Desmontagem do ponto: `mov ecx,7; int 29h` = encerramento de emergência do Rust (pânico com `panic=abort`), não instrução ilegal nem API ausente.
+- **Registro do motor (`%APPDATA%\UNITECH-Remote\log`):**
+  - todo `CreateNamedPipe` falha com os error 87: o tokio liga `PIPE_REJECT_REMOTE_CLIENTS` (Vista+), que o XP recusa;
+  - `sciter.dll` presente mas não carrega (`LoadLibraryW` nulo). Hipótese: importa `gdiplus.dll`, que no XP só existe como assembly lado a lado e exige declaração no manifesto. Não confirmada.
+- **Correções (branch `feat/legacy-windows-x86`):**
+  - `libs/parity-tokio-ipc` (cópia vendorizada do commit d0ae39b, uma alteração): `reject_remote_clients` só onde o Windows conhece a opção (teste pela presença de `GetNamedPipeClientProcessId`, não pela versão informada). Em Windows Vista+ nada muda.
+  - No XP os pipes ganham no DACL uma regra de negação para logons de rede (`(D;;GA;;;NU)`), inclusive os que antes usavam o DACL padrão; o cliente passa a aceitar regras de negação ao validar o DACL do servidor (negação nunca concede acesso).
+  - Manifesto do motor XP com dependência `Microsoft.Windows.GdiPlus` (`unitech/xp/add-gdiplus-manifest.py`, só no build XP).
+  - Motor grava erro fatal (mensagem e local) em `%TEMP%\UNITECH-Remote-motor-falha.txt` e no arquivo de diagnóstico do lançador; se `sciter.dll` não carregar, o código de erro do Windows vai para o registro.
+- **Resultado no CI:** motor XP 52158585418 — L0–L12 e R1 aprovados em hospedeiro moderno. Lançador [52165322273](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52165322273), artefato 17998419021, SHA-256 `0165bcf2982b4359ed96b632273b1137d63f8beaa34ce8f2e299fc6241a3f1d2`; U1–U6b aprovados em Windows Server 2022 x64 e trava de API do XP sem pendências; ARM64 ainda rodando no momento do registro.
+- **Pendente:** os motores moderno x64 e legado x86 embutidos ainda são os builds anteriores (sem a cópia vendorizada); recompilar e retestar antes de qualquer candidato. Novo teste no XP real.
+- Sem release, merge ou alteração de VPS.

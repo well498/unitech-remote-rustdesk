@@ -2,9 +2,9 @@
 
 Arquivo: `UNITECH-Remote-Suporte.exe` (um só arquivo, portátil, instalação opcional).
 Origem: artefato `UNITECH-Remote-Suporte-lancador-unico-CANDIDATO-INTERNO` da execução
-[52149817153](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52149817153)
+[52165322273](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52165322273)
 (branch `feat/legacy-windows-x86`). SHA-256:
-`3841fb38333e4df4aa4c89dc7766b4a93f81e704784fa6a6485ce8b0a7ea8ea6`. Não é release; não distribuir a clientes.
+`0165bcf2982b4359ed96b632273b1137d63f8beaa34ce8f2e299fc6241a3f1d2`. Não é release; não distribuir a clientes.
 
 ## O que o lançador faz
 | Sistema | Motor escolhido | Situação |
