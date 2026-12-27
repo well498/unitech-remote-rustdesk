@@ -160,3 +160,14 @@ pub fn is_admin_process(process_id: Option<u32>) -> ResultType<bool> {
         Ok(is_admin)
     }
 }
+
+/// Access-list entry that keeps network logons out of a named pipe, as SDDL. Windows XP has no
+/// `PIPE_REJECT_REMOTE_CLIENTS`, so there the pipes deny the NETWORK group instead; newer Windows
+/// keeps using the flag and gets an empty string.
+pub fn sddl_deny_network() -> &'static str {
+    if lacks_pipe_peer_api() {
+        "(D;;GA;;;NU)"
+    } else {
+        ""
+    }
+}

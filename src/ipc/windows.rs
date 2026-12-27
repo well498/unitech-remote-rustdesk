@@ -53,6 +53,17 @@ impl Drop for LocalAllocation {
 /// create instances. It also cannot stop an attacker from creating the name first.
 /// Clients must still authenticate the server in connect(); name squatting can
 /// still deny service.
+/// Windows XP only: the other pipes keep the default access (LocalSystem and this user) but
+/// refuse network logons, which newer Windows refuses with PIPE_REJECT_REMOTE_CLIENTS.
+pub(super) fn xp_default_listener_security_attributes() -> io::Result<SecurityAttributes> {
+    let owner = platform::current_process_user_sid_string()
+        .map_err(|err| io::Error::new(io::ErrorKind::Other, err))?;
+    let deny_network = crate::platform::windows_xp::sddl_deny_network();
+    SecurityAttributes::from_sddl(&format!(
+        "D:P{deny_network}(A;;GA;;;SY)(A;;GA;;;{owner})"
+    ))
+}
+
 pub(super) fn listener_security_attributes() -> io::Result<SecurityAttributes> {
     let owner = platform::current_process_user_sid_string()
         .map_err(|err| io::Error::new(io::ErrorKind::Other, err))?;
@@ -65,7 +76,11 @@ pub(super) fn listener_security_attributes() -> io::Result<SecurityAttributes> {
     // https://learn.microsoft.com/en-us/windows/win32/secauthz/security-descriptor-string-format
     // https://learn.microsoft.com/en-us/windows/win32/secauthz/ace-strings
     // https://learn.microsoft.com/en-us/windows/win32/secauthz/sid-strings
-    let sddl = format!("O:{owner}D:P(A;;GA;;;SY)(A;;GA;;;{owner})(A;;0x{CLIENT_ACCESS:x};;;WD)");
+    // On Windows XP only, a leading deny entry for network logons (see sddl_deny_network).
+    let deny_network = crate::platform::windows_xp::sddl_deny_network();
+    let sddl = format!(
+        "O:{owner}D:P{deny_network}(A;;GA;;;SY)(A;;GA;;;{owner})(A;;0x{CLIENT_ACCESS:x};;;WD)"
+    );
     SecurityAttributes::from_sddl(&sddl)
 }
 
@@ -178,6 +193,11 @@ fn ensure_restricted_dacl(dacl: *const ACL, owner: PSID) -> ResultType<()> {
         unsafe { GetAce(dacl, index.into(), &mut ace) }
             .context("Failed to read IPC server access rule")?;
         let header = unsafe { &*(ace as *const ACE_HEADER) };
+        // A deny rule only removes access (Windows XP pipes deny network logons this way).
+        const ACCESS_DENIED_ACE_TYPE_U8: u8 = 1;
+        if header.AceType == ACCESS_DENIED_ACE_TYPE_U8 {
+            continue;
+        }
         if header.AceType != ACCESS_ALLOWED_ACE_TYPE_U8
             || usize::from(header.AceSize) < std::mem::size_of::<ACCESS_ALLOWED_ACE>()
         {

@@ -67,7 +67,21 @@ pub fn start(args: &mut [String]) {
             if sciter_dll_path.exists() {
                 // Try to set the sciter dll.
                 let p = sciter_dll_path.to_string_lossy().to_string();
-                log::debug!("Found dll:{}, \n {:?}", p, sciter::set_library(&p));
+                let loaded = sciter::set_library(&p);
+                if loaded.is_err() {
+                    // sciter-rs hides why Windows refused the DLL; ask again and keep the code.
+                    use std::os::windows::ffi::OsStrExt;
+                    let wide: Vec<u16> = sciter_dll_path.as_os_str().encode_wide().chain(Some(0)).collect();
+                    extern "system" {
+                        fn LoadLibraryW(name: *const u16) -> *mut std::ffi::c_void;
+                    }
+                    let handle = unsafe { LoadLibraryW(wide.as_ptr()) };
+                    let error = std::io::Error::last_os_error();
+                    if handle.is_null() {
+                        log::error!("sciter.dll could not be loaded: {}", error);
+                    }
+                }
+                log::debug!("Found dll:{}, \n {:?}", p, loaded);
             }
         }
     }

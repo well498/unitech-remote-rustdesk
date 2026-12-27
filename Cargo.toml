@@ -64,7 +64,8 @@ sha2 = "0.10"
 repng = "0.2"
 zstd = "0.13"
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
-parity-tokio-ipc = { git = "https://github.com/rustdesk-org/parity-tokio-ipc" }
+# Vendored (see libs/parity-tokio-ipc/README.md): one change for Windows XP.
+parity-tokio-ipc = { path = "libs/parity-tokio-ipc" }
 magnum-opus = { git = "https://github.com/rustdesk-org/magnum-opus" }
 dasp = { version = "0.11", features = ["signal", "interpolate-linear", "interpolate"], optional = true }
 rubato = { version = "0.12", optional = true }

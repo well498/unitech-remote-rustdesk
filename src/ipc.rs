@@ -745,6 +745,8 @@ pub async fn new_listener(postfix: &str) -> ResultType<Incoming> {
                 portable_service_listener_security_attributes()
             } else if is_windows_main_or_service_ipc(postfix) {
                 ipc_windows::listener_security_attributes()
+            } else if crate::platform::windows_xp::lacks_pipe_peer_api() {
+                ipc_windows::xp_default_listener_security_attributes()
             } else {
                 Ok(SecurityAttributes::empty())
             }

@@ -58,7 +58,9 @@ pub(crate) fn portable_service_listener_security_attributes() -> io::Result<Secu
     // References:
     // - Security Descriptor String Format: https://learn.microsoft.com/en-us/windows/win32/secauthz/security-descriptor-string-format
     // - ACE strings in SDDL: https://learn.microsoft.com/en-us/windows/win32/secauthz/ace-strings
-    let sddl = format!("D:P(A;;GA;;;SY)(A;;GA;;;{user_sid})");
+    // On Windows XP only, a leading deny entry for network logons (see sddl_deny_network).
+    let deny_network = crate::platform::windows_xp::sddl_deny_network();
+    let sddl = format!("D:P{deny_network}(A;;GA;;;SY)(A;;GA;;;{user_sid})");
     SecurityAttributes::from_sddl(&sddl).map_err(|err| {
         io::Error::new(
             io::ErrorKind::Other,
