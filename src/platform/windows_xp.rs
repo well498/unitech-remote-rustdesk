@@ -50,6 +50,8 @@ pub struct PipePeerIdentity {
 
 /// `true` only on Windows versions without `GetNamedPipeClientProcessId` (XP, Server 2003).
 pub fn lacks_pipe_peer_api() -> bool {
+    #[cfg(unitech_xp_sciter_import)]
+    std::hint::black_box(sciter_import::KEEP as usize);
     static LACKS: OnceLock<bool> = OnceLock::new();
     *LACKS.get_or_init(|| unsafe {
         let kernel32 = GetModuleHandleA(b"kernel32.dll\0".as_ptr());
@@ -170,4 +172,16 @@ pub fn sddl_deny_network() -> &'static str {
     } else {
         ""
     }
+}
+
+/// Windows XP engine build only: keeps sciter.dll as a load-time dependency (see build.rs).
+#[cfg(unitech_xp_sciter_import)]
+mod sciter_import {
+    #[link(name = "sciter_xp_import", kind = "dylib")]
+    extern "C" {
+        fn SciterAPI() -> *const std::ffi::c_void;
+    }
+
+    #[used]
+    pub(super) static KEEP: unsafe extern "C" fn() -> *const std::ffi::c_void = SciterAPI;
 }

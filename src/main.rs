@@ -16,6 +16,64 @@ fn main() {
     common::global_clean();
 }
 
+/// Code addresses found on the stack of the failing thread, relative to the program image, to be
+/// matched against the linker map of the build. A plain scan (no debug library, nothing loaded):
+/// it lists every stack word that points into the program, so it also shows stale entries.
+#[cfg(all(windows, not(feature = "flutter")))]
+fn fatal_error_stack() -> String {
+    #[cfg(target_arch = "x86")]
+    {
+        #[repr(C)]
+        struct MemoryBasicInformation {
+            base_address: usize,
+            allocation_base: usize,
+            allocation_protect: u32,
+            region_size: usize,
+            state: u32,
+            protect: u32,
+            kind: u32,
+        }
+        extern "system" {
+            fn GetModuleHandleW(name: *const u16) -> usize;
+            fn VirtualQuery(address: usize, info: *mut MemoryBasicInformation, size: usize) -> usize;
+            fn GetCurrentThreadId() -> u32;
+        }
+        let marker = 0usize;
+        let mut out = String::new();
+        unsafe {
+            let image = GetModuleHandleW(std::ptr::null());
+            if image == 0 {
+                return out;
+            }
+            // SizeOfImage from the PE optional header.
+            let pe = image + *((image + 0x3c) as *const u32) as usize;
+            let image_size = *((pe + 0x50) as *const u32) as usize;
+            let mut info: MemoryBasicInformation = std::mem::zeroed();
+            let start = &marker as *const usize as usize;
+            if VirtualQuery(start, &mut info, std::mem::size_of::<MemoryBasicInformation>()) == 0 {
+                return out;
+            }
+            let end = info.base_address + info.region_size;
+            out.push_str(&format!("thread id {} pilha (enderecos relativos):", GetCurrentThreadId()));
+            let mut address = (start + 3) & !3;
+            let mut count = 0;
+            while address + 4 <= end && count < 160 {
+                let value = *(address as *const usize);
+                if value >= image + 0x1000 && value < image + image_size {
+                    out.push_str(&format!(" {:x}", value - image));
+                    count += 1;
+                }
+                address += 4;
+            }
+        }
+        out
+    }
+    #[cfg(not(target_arch = "x86"))]
+    {
+        String::new()
+    }
+}
+
 /// Records a fatal error (message and source location only) where it can be found afterwards:
 /// in the temporary folder and, when started by the single launcher on legacy Windows, in the
 /// launcher's diagnostic file. Without this a release build ends with no trace at all.
@@ -26,10 +84,11 @@ fn install_fatal_error_report() {
         use std::io::Write;
         let thread = std::thread::current();
         let line = format!(
-            "ERRO FATAL do motor {} (thread {}): {}",
+            "ERRO FATAL do motor {} (thread {}): {}\n{}",
             env!("CARGO_PKG_VERSION"),
             thread.name().unwrap_or("?"),
-            info
+            info,
+            fatal_error_stack()
         );
         let line = format!("{}\nPILHA (RVA): {}", line, fatal_error_stack());
         let mut targets = vec![std::env::temp_dir().join("UNITECH-Remote-motor-falha.txt")];

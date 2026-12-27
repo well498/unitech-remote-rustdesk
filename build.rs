@@ -125,6 +125,28 @@ fn unitech_xp_thunks(delay_load: &[&str]) {
     if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
         println!("cargo:rustc-link-arg-bin=rustdesk=/MAP:{}\\target\\xp-engine.map", dir);
     }
+    // Windows XP gives no thread-local storage to a DLL loaded with LoadLibrary, and sciter.dll
+    // uses it: loaded that way its thread-local variables land on top of the program's own.
+    // Importing one function makes sciter.dll a load-time dependency, which XP handles correctly.
+    {
+        let out = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
+        let def = out.join("sciter_xp_import.def");
+        std::fs::write(&def, "LIBRARY sciter.dll\r\nEXPORTS\r\n  SciterAPI\r\n").unwrap();
+        let target = std::env::var("TARGET").unwrap();
+        let mut lib = cc::windows_registry::find(&target, "lib.exe").expect("lib.exe not found");
+        let status = lib
+            .arg("/nologo")
+            .arg("/machine:x86")
+            .arg(format!("/def:{}", def.display()))
+            .arg(format!("/out:{}", out.join("sciter_xp_import.lib").display()))
+            .status()
+            .expect("failed to run lib.exe");
+        assert!(status.success(), "lib.exe failed to create the sciter.dll import library");
+        println!("cargo:rustc-link-search=native={}", out.display());
+        println!("cargo:rustc-cfg=unitech_xp_sciter_import");
+    }
+    // Linker map of the XP engine, to resolve the addresses of its fatal error report.
+    println!("cargo:rustc-link-arg-bin=rustdesk=/MAP:rustdesk-xp.map");
     // Import shims for the APIs that neither Windows XP nor YY-Thunks provide.
     println!("cargo:rerun-if-changed=unitech/xp/shims.c");
     println!("cargo:rerun-if-changed=unitech/xp/shims.asm");
