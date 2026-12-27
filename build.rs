@@ -120,6 +120,11 @@ fn unitech_xp_thunks(delay_load: &[&str]) {
     if !delay_load.is_empty() {
         println!("cargo:rustc-link-arg-bin=rustdesk=delayimp.lib");
     }
+    // Linker map, kept beside the build (not shipped): turns the code offsets of a fatal error
+    // report into function names.
+    if let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") {
+        println!("cargo:rustc-link-arg-bin=rustdesk=/MAP:{}\\target\\xp-engine.map", dir);
+    }
     // Import shims for the APIs that neither Windows XP nor YY-Thunks provide.
     println!("cargo:rerun-if-changed=unitech/xp/shims.c");
     println!("cargo:rerun-if-changed=unitech/xp/shims.asm");

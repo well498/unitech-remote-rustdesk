@@ -111,6 +111,13 @@ jobs:
           A=$(find .xp-thunks -iname 'YY.Depends.Analyzer*.exe' | head -1)
           if [ -z "$A" ]; then echo "analyzer not shipped in this release"; exit 0; fi
           echo "see the 'UNITECH XP engine - API report' workflow"
+      - name: Upload linker map (diagnostics only, not distributed)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: xp-engine-linker-map
+          path: target/xp-engine.map
+          if-no-files-found: error
+          retention-days: 90
       - name: Upload XP laboratory candidate
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

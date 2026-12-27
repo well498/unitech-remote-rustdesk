@@ -88,14 +88,23 @@ pub fn start(args: &mut [String]) {
     // https://github.com/c-smile/sciter-sdk/blob/master/include/sciter-x-types.h
     // https://github.com/rustdesk/rustdesk/issues/132#issuecomment-886069737
     #[cfg(windows)]
-    allow_err!(sciter::set_options(sciter::RuntimeOptions::GfxLayer(
-        sciter::GFX_LAYER::WARP
-    )));
+    {
+        // Windows XP has no Direct2D (WARP is its software rasterizer): draw with GDI+ there.
+        let layer = if crate::platform::windows_xp::lacks_pipe_peer_api() {
+            sciter::GFX_LAYER::CPU
+        } else {
+            sciter::GFX_LAYER::WARP
+        };
+        allow_err!(sciter::set_options(sciter::RuntimeOptions::GfxLayer(layer)));
+    }
+    log::info!("ui: creating the main window");
     use sciter::SCRIPT_RUNTIME_FEATURES::*;
     allow_err!(sciter::set_options(sciter::RuntimeOptions::ScriptFeatures(
         ALLOW_FILE_IO as u8 | ALLOW_SOCKET_IO as u8 | ALLOW_EVAL as u8 | ALLOW_SYSINFO as u8
     )));
     let mut frame = sciter::WindowBuilder::main_window().create();
+    #[cfg(windows)]
+    log::info!("ui: window created, handle {:?}", frame.get_hwnd());
     #[cfg(windows)]
     allow_err!(sciter::set_options(sciter::RuntimeOptions::UxTheming(true)));
     #[cfg(windows)]
@@ -190,7 +199,8 @@ pub fn start(args: &mut [String]) {
         } else {
             inline::get_remote()
         };
-        frame.load_html(html.as_bytes(), Some(page));
+        let loaded = frame.load_html(html.as_bytes(), Some(page));
+        log::info!("ui: page {} loaded: {}", page, loaded);
     }
     #[cfg(not(feature = "inline"))]
     frame.load_file(&format!(
@@ -207,7 +217,9 @@ pub fn start(args: &mut [String]) {
         frame.run_loop();
         return;
     }
+    log::info!("ui: entering the message loop");
     frame.run_app();
+    log::info!("ui: the message loop ended");
 }
 
 struct UI {}

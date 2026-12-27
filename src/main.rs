@@ -31,6 +31,7 @@ fn install_fatal_error_report() {
             thread.name().unwrap_or("?"),
             info
         );
+        let line = format!("{}\nPILHA (RVA): {}", line, fatal_error_stack());
         let mut targets = vec![std::env::temp_dir().join("UNITECH-Remote-motor-falha.txt")];
         if let Some(file) = std::env::var_os("UNITECH_REMOTE_DIAG_FILE") {
             targets.push(file.into());
@@ -42,6 +43,44 @@ fn install_fatal_error_report() {
         }
         previous(info);
     }));
+}
+
+/// Addresses found on the current stack that point into this program's code, as offsets from
+/// its base (resolved afterwards with the linker map kept from the build). Addresses only.
+#[cfg(all(windows, target_arch = "x86", not(feature = "flutter")))]
+fn fatal_error_stack() -> String {
+    extern "system" {
+        fn GetModuleHandleW(name: *const u16) -> *const u8;
+    }
+    let marker = 0usize;
+    let mut out = String::new();
+    unsafe {
+        let base = GetModuleHandleW(std::ptr::null()) as usize;
+        if base == 0 {
+            return out;
+        }
+        // SizeOfImage from the PE optional header.
+        let pe = base + *((base + 0x3c) as *const u32) as usize;
+        let size = *((pe + 0x50) as *const u32) as usize;
+        let stack_top: usize;
+        std::arch::asm!("mov {}, fs:[4]", out(reg) stack_top, options(nostack, readonly));
+        let mut cursor = (&marker as *const usize as usize + 3) & !3;
+        let mut found = 0;
+        while cursor + 4 <= stack_top && found < 160 {
+            let value = *(cursor as *const usize);
+            if value > base + 0x1000 && value < base + size {
+                out.push_str(&format!("{:x} ", value - base));
+                found += 1;
+            }
+            cursor += 4;
+        }
+    }
+    out
+}
+
+#[cfg(all(windows, not(target_arch = "x86"), not(feature = "flutter")))]
+fn fatal_error_stack() -> String {
+    String::new()
 }
 
 #[cfg(not(any(target_os = "android", target_os = "ios", feature = "flutter")))]
@@ -70,6 +109,7 @@ fn main() -> std::process::ExitCode {
         }
         None => std::process::ExitCode::SUCCESS,
     };
+    hbb_common::log::info!("main is returning");
     common::global_clean();
     exit_code
 }
