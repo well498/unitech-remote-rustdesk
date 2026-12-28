@@ -236,3 +236,15 @@ Wellington determinou como requisito permanente a matriz Windows XP → 11 em to
 - **CI:** motor XP 52176279002 — L0–L12 e R1 aprovados em hospedeiro moderno. Lançador [52183656164](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52183656164), artefato 18004978596, SHA-256 `509b4b485a63bfe70b584a1eb3b535311058235b610fb385bec498e8adbfe545`; U1–U6b aprovados em Windows Server 2022 x64; ARM64 ainda rodando no momento do registro.
 - Observação de processo: uma compilação foi desperdiçada porque reenviei, por engano, relatório de pilha e mapa que já estavam no commit 26401f3; removido no commit seguinte.
 - Sem release, merge ou alteração de VPS.
+
+### 27/12/2026 (~21h) — XP real: janela abre e registra; cai ao receber sessão (Claude)
+
+- **Confirmado em XP SP3 real com o lançador 52183656164 (motor 52176279002):** a janela abre e o programa registra no servidor — `sciter.dll` como dependência de carga resolveu a falha da interface (hipótese do TLS implícito confirmada pelo resultado).
+- **Ao receber uma sessão o motor aborta:** `cpal ... wasapi\device.rs:841: Result::unwrap() on Err HRESULT(0x80040154) "Classe não registrada"` — o XP não tem WASAPI e a biblioteca de áudio derruba o processo.
+- **Em seguida os processos auxiliares abortam:** `tokio ... io\driver.rs:157: unexpected error when polling the I/O driver: BrokenPipe (109)`. Causa: a emulação de `GetQueuedCompletionStatusEx` da YY-Thunks 1.1.7 devolve FALSE quando retira da fila um pacote cuja E/S falhou (o Windows devolve TRUE com a entrada), o que o mio trata como erro do driver. Derrubaria o motor em qualquer pipe quebrado ou socket reiniciado.
+- **Correções (branch `feat/legacy-windows-x86`):**
+  - `platform::windows_xp::audio_unavailable()` consultado antes de toda chamada ao cpal (serviço de áudio ocioso, lista de entradas vazia, reprodução recusada). **No XP a sessão fica sem som e sem voz** — pendência registrada (exigiria backend WinMM/DirectSound).
+  - `unitech/xp/shims.c`: `GetQueuedCompletionStatusEx` próprio; `setup-xp-thunks.sh` renomeia os símbolos da YY-Thunks (decorado e não decorado) para não colidir.
+- **CI:** motor XP 52193282090 — L0–L12 e R1 aprovados. Lançador [52201584305](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52201584305), artefato 18013171545, SHA-256 `3688ef7934848b95af2560dc97d097bf282221a4d0722b2ab747438140b6fab9`; U1–U6b aprovados em Windows Server 2022 x64; ARM64 ainda rodando no momento do registro.
+- Ainda não testado em XP real: captura de tela (GDI), entrada, transferência, instalação como serviço.
+- Sem release, merge ou alteração de VPS.
