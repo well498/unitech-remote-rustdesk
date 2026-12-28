@@ -19,6 +19,21 @@ OBJ=$(find yy-x -iname 'YY_Thunks_for_WinXP.obj' | grep -i '/x86/' | head -1)
 LTL=$(find ltl-x -type d -ipath '*TargetPlatform/5.1.2600.0/lib/Win32' | head -1)
 test -n "$OBJ" || { echo "YY_Thunks_for_WinXP.obj (x86) not found"; find yy-x | head -50; exit 1; }
 test -n "$LTL" || { echo "VC-LTL 5.1.2600.0 Win32 not found"; find ltl-x -maxdepth 3 | head -50; exit 1; }
+# YY-Thunks' GetQueuedCompletionStatusEx loses a completion packet whose I/O failed (it returns
+# FALSE where Windows returns TRUE with the failed entry), which makes tokio abort on any broken
+# pipe or reset socket. unitech/xp/shims.c carries a correct one; rename theirs out of the way
+# (same length, so the object stays valid).
+python3 - "$OBJ" <<'PY'
+import sys
+path = sys.argv[1]
+data = open(path, "rb").read()
+old, new = b"GetQueuedCompletionStatusEx@24", b"GetQueuedCompletionStatusEX@24"
+count = data.count(old)
+print("YY-Thunks GetQueuedCompletionStatusEx symbols renamed:", count)
+if count == 0:
+    sys.exit("GetQueuedCompletionStatusEx@24 not found in the YY-Thunks object")
+open(path, "wb").write(data.replace(old, new))
+PY
 echo "UNITECH_YY_THUNKS=$(cygpath -w "$(realpath "$OBJ")")" >> "$GITHUB_ENV"
 echo "UNITECH_VC_LTL=$(cygpath -w "$(realpath "$LTL")")" >> "$GITHUB_ENV"
 echo "thunks: $OBJ"; echo "vc-ltl: $LTL"

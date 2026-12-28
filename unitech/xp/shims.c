@@ -74,3 +74,34 @@ void *WINAPI unitech_SHCreateMemStream(const BYTE *init, UINT size) {
     if (!f) f = (F)find("shlwapi.dll", (const char *)12);
     return f ? f(init, size) : NULL;
 }
+
+/* Replaces the YY-Thunks emulation (see unitech/ci/setup-xp-thunks.sh): a dequeued packet whose
+ * I/O failed is still a dequeued packet, reported as an entry; only "nothing dequeued" fails. */
+BOOL WINAPI unitech_GetQueuedCompletionStatusEx(HANDLE port, LPOVERLAPPED_ENTRY entries, ULONG count,
+                                                PULONG removed, DWORD milliseconds, BOOL alertable) {
+    typedef BOOL(WINAPI *F)(HANDLE, LPOVERLAPPED_ENTRY, ULONG, PULONG, DWORD, BOOL);
+    F f = (F)find("kernel32.dll", "GetQueuedCompletionStatusEx");
+    ULONG n;
+    if (f) return f(port, entries, count, removed, milliseconds, alertable);
+    if (count == 0 || entries == NULL || removed == NULL) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+    *removed = 0;
+    for (n = 0; n < count; n++) {
+        DWORD bytes = 0;
+        ULONG_PTR key = 0;
+        LPOVERLAPPED overlapped = NULL;
+        BOOL ok = GetQueuedCompletionStatus(port, &bytes, &key, &overlapped, n == 0 ? milliseconds : 0);
+        if (!ok && overlapped == NULL) {
+            if (n == 0) return FALSE; /* timeout or a failure of the port itself; last error kept */
+            break;
+        }
+        entries[n].lpCompletionKey = key;
+        entries[n].lpOverlapped = overlapped;
+        entries[n].Internal = overlapped ? overlapped->Internal : 0;
+        entries[n].dwNumberOfBytesTransferred = bytes;
+    }
+    *removed = n;
+    return TRUE;
+}

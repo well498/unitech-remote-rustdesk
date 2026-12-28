@@ -276,6 +276,12 @@ mod cpal_impl {
     }
 
     pub fn run(sp: EmptyExtraFieldService, state: &mut State) -> ResultType<()> {
+        #[cfg(windows)]
+        if crate::platform::windows_xp::audio_unavailable() {
+            // No sound capture on Windows XP: keep the service idle instead of failing.
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            return Ok(());
+        }
         if let Some(stream) = &state.stream {
             if stream.errors.needs_restart() {
                 // Recreate on the service thread, outside the capture callbacks.

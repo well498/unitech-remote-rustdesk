@@ -2377,6 +2377,10 @@ impl AudioHandler {
     /// Start the audio playback.
     #[cfg(not(target_os = "linux"))]
     fn start_audio(&mut self, format0: AudioFormat) -> ResultType<()> {
+        #[cfg(windows)]
+        if crate::platform::windows_xp::audio_unavailable() {
+            bail!("audio playback is not available on this Windows version");
+        }
         let device = AUDIO_HOST
             .default_output_device()
             .with_context(|| "Failed to get default output device")?;

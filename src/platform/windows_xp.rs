@@ -185,3 +185,9 @@ mod sciter_import {
     #[used]
     pub(super) static KEEP: unsafe extern "C" fn() -> *const std::ffi::c_void = SciterAPI;
 }
+
+/// Windows XP has no WASAPI (the only Windows audio interface the audio library speaks), and the
+/// library aborts the program when it is missing: every audio entry point checks this first.
+pub fn audio_unavailable() -> bool {
+    lacks_pipe_peer_api()
+}

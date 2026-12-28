@@ -36,6 +36,7 @@ SHIMS MACRO action
     action CreateProcessWithTokenW, 36
     action RtlDosPathNameToNtPathName_U_WithStatus, 16
     action SHCreateMemStream, 8
+    action GetQueuedCompletionStatusEx, 24
 ENDM
 
 SHIMS DECLARE

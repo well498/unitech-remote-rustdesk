@@ -382,6 +382,10 @@ pub fn set_sound_input(device: String) {
 pub fn get_default_sound_input() -> Option<String> {
     #[cfg(not(target_os = "linux"))]
     {
+        #[cfg(windows)]
+        if crate::platform::windows_xp::audio_unavailable() {
+            return None;
+        }
         use cpal::traits::{DeviceTrait, HostTrait};
         let host = cpal::default_host();
         let dev = host.default_input_device();

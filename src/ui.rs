@@ -866,6 +866,10 @@ impl sciter::host::HostHandler for UIHostHandler {
 #[cfg(not(target_os = "linux"))]
 fn get_sound_inputs() -> Vec<String> {
     let mut out = Vec::new();
+    #[cfg(windows)]
+    if crate::platform::windows_xp::audio_unavailable() {
+        return out;
+    }
     use cpal::traits::{DeviceTrait, HostTrait};
     let host = cpal::default_host();
     if let Ok(devices) = host.devices() {
