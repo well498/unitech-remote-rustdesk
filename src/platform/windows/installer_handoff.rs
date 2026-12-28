@@ -103,6 +103,10 @@ fn protected_install_parameters(script: &InstallCommandScript) -> ResultType<Str
 
 pub(super) fn run_cmds(cmds: impl Into<InstallCommands>, show: bool, tip: &str) -> ResultType<()> {
     validate_install_app_name(&crate::get_app_name())?;
+    if crate::platform::windows_xp::lacks_pipe_peer_api() {
+        // The protected hand-off needs OWNER RIGHTS ACEs and elevation (Windows Vista+).
+        bail!("Operação ({tip}) ainda não disponível no Windows XP");
+    }
     let path = directory::path()?.with_extension("bat");
     let mut script = write_install_script(cmds.into(), &path)?;
     let directory = script.file.path().with_extension("bat.dir");

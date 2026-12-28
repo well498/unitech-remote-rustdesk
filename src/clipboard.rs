@@ -246,10 +246,45 @@ pub fn check_clipboard_cm() -> ResultType<MultiClipboards> {
     }
 }
 
+/// Another clipboard synchronizer on the same machines (for example a virtual machine's shared
+/// clipboard) can hand our own update back to the peer without our owner marker; the peer then
+/// sends it again, endlessly. Writing identical content a second time within a moment changes
+/// nothing for the user, so it is skipped, which ends such a loop.
+#[cfg(not(target_os = "android"))]
+fn clipboards_digest(multi_clipboards: &[Clipboard]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    for clipboard in multi_clipboards {
+        clipboard.compress.hash(&mut hasher);
+        clipboard.content.hash(&mut hasher);
+        clipboard.width.hash(&mut hasher);
+        clipboard.height.hash(&mut hasher);
+        clipboard.format.value().hash(&mut hasher);
+        clipboard.special_name.hash(&mut hasher);
+    }
+    hasher.finish()
+}
+
+#[cfg(not(target_os = "android"))]
+fn is_clipboard_echo(digest: u64) -> bool {
+    const WINDOW: std::time::Duration = std::time::Duration::from_secs(2);
+    static LAST: Mutex<Option<(u64, std::time::Instant)>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap();
+    let now = std::time::Instant::now();
+    let echo = matches!(*last, Some((previous, at)) if previous == digest && now.duration_since(at) < WINDOW);
+    *last = Some((digest, now));
+    echo
+}
+
 #[cfg(not(target_os = "android"))]
 fn update_clipboard_(multi_clipboards: Vec<Clipboard>, side: ClipboardSide) {
+    let digest = clipboards_digest(&multi_clipboards);
     let to_update_data = proto::from_multi_clipboards(multi_clipboards);
     if to_update_data.is_empty() {
+        return;
+    }
+    if is_clipboard_echo(digest) {
+        log::debug!("{} on {}: same content again, not rewritten", CLIPBOARD_NAME, side);
         return;
     }
     do_update_clipboard_(to_update_data, side);

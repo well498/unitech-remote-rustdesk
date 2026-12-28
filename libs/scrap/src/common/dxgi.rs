@@ -143,7 +143,11 @@ impl Display {
         let mut displays_dxgi = match Self::all_() {
             Ok(displays) => displays,
             Err(e) => {
-                hbb_common::log::error!("DXGI display enumeration failed: {e}");
+                // Systems without DXGI (Windows XP) fail on every call: report it once.
+                static REPORTED: std::sync::Once = std::sync::Once::new();
+                REPORTED.call_once(|| {
+                    hbb_common::log::error!("DXGI display enumeration failed: {e}")
+                });
                 Vec::new()
             }
         };

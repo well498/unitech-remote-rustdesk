@@ -103,6 +103,7 @@ mod acl;
 pub(crate) mod installer_files;
 mod installer_handoff;
 mod installer_shell;
+mod installer_xp;
 pub(crate) mod keyboard;
 mod verified_update;
 mod msi_registry;
@@ -1672,6 +1673,9 @@ fn get_after_install(
 }
 
 pub fn install_me(options: &str, path: String, silent: bool, debug: bool) -> ResultType<()> {
+    if super::windows_xp::lacks_pipe_peer_api() {
+        return installer_xp::install_me(options, path, silent);
+    }
     // MSI and EXE installations use different registry layouts, so MSI-to-EXE upgrades are not supported.
     let (installed_subkey, _, _, _) = get_install_info();
     if get_windows_installer_state(&installed_subkey)? == Some(true) {
@@ -1958,6 +1962,9 @@ fn get_uninstall(kill_self: bool, uninstall_printer: bool) -> ResultType<String>
 }
 
 pub fn uninstall_me(kill_self: bool) -> ResultType<()> {
+    if super::windows_xp::lacks_pipe_peer_api() {
+        return installer_xp::uninstall_me(kill_self);
+    }
     if is_self_service_running() {
         // This CLI entry is synchronous. Portable builds reuse the retained user configuration.
         let result = tokio::runtime::Builder::new_current_thread()
@@ -3409,6 +3416,9 @@ pub fn try_lock_tray_single_instance() -> bool {
 /// Successful removal exits this process instead of returning.
 pub fn uninstall_service(show_new_window: bool, _: bool) -> bool {
     log::info!("Uninstalling service...");
+    if super::windows_xp::lacks_pipe_peer_api() {
+        return installer_xp::uninstall_service(show_new_window);
+    }
     if is_self_service_running() {
         // UI/tray/CLI callers are synchronous. Refresh the file before killing its source.
         let result = tokio::runtime::Builder::new_current_thread()
@@ -3499,6 +3509,9 @@ pub fn install_service() -> bool {
         return true;
     };
     log::info!("Installing service...");
+    if super::windows_xp::lacks_pipe_peer_api() {
+        return installer_xp::install_service();
+    }
     let (_, path, _, exe) = get_install_info();
     let previous_stop_service = Config::get_option("stop-service");
     Config::set_option("stop-service".into(), "".into());
@@ -4258,7 +4271,7 @@ pub fn message_box(text: &str) {
         .encode_utf16()
         .chain(std::iter::once(0))
         .collect::<Vec<u16>>();
-    let caption = "RustDesk Output"
+    let caption = crate::get_app_name()
         .encode_utf16()
         .chain(std::iter::once(0))
         .collect::<Vec<u16>>();
