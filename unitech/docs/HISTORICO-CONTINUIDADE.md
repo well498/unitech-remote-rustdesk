@@ -248,3 +248,18 @@ Wellington determinou como requisito permanente a matriz Windows XP → 11 em to
 - **CI:** motor XP 52193282090 — L0–L12 e R1 aprovados. Lançador [52201584305](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52201584305), artefato 18013171545, SHA-256 `3688ef7934848b95af2560dc97d097bf282221a4d0722b2ab747438140b6fab9`; U1–U6b aprovados em Windows Server 2022 x64; ARM64 ainda rodando no momento do registro.
 - Ainda não testado em XP real: captura de tela (GDI), entrada, transferência, instalação como serviço.
 - Sem release, merge ou alteração de VPS.
+
+### 27–28/12/2026 — XP real: sessão com vídeo, quedas por "Timeout" e falha na instalação (Claude)
+
+- **Testes do Wellington com o lançador 52201584305 (motor 52193282090)** em dois Windows XP SP3: notebook físico (Core 2 Duo, sistema em `D:`) e VM VirtualBox `VMXP`.
+  - Abre, registra no servidor, mostra o pedido de conexão (processo `--cm`), aceita a sessão e **transmite vídeo** (captura GDI, VP8, 1920×921). Vídeo conferido por captura de tela do PC moderno (sessão para o ID da VM mostrando a área de trabalho do XP).
+  - **A sessão cai a cada ~35 s:** no registro do XP, `Connection closed: Timeout`, seguido de reconexão automática e novo pedido. Reproduzido sem nenhuma interferência externa.
+  - **Instalação falha** nos dois: `Failed to inspect installer volume ...\WINDOWS\Temp: O sistema não dá suporte para esta função (0x80070078)`.
+- **Causa das quedas:** o mio cancela o poll AFD pendente de um socket (NtCancelIoFileEx com o bloco de status) sempre que o conjunto de eventos desejado muda. No XP essa função não existe; a YY-Thunks 1.1.7 devolve `STATUS_NOT_FOUND` sem cancelar e o mio interpreta como "já concluído" — o socket deixa de ser polido para leitura.
+- **Correções (`unitech/xp/shims.c`, só onde a API real não existe):**
+  - `NtDeviceIoControlFile`: polls AFD passam a ser exclusivos e o par (bloco de status → handle AFD, socket) é guardado; `NtCancelIoFileEx`: submete um poll exclusivo descartável no mesmo socket, sem contexto de porta de conclusão, o que faz o Windows concluir o poll real como cancelado (técnica do libuv no XP). Símbolos da YY-Thunks renomeados em `setup-xp-thunks.sh`.
+  - `GetVolumeInformationByHandleW` via `NtQueryVolumeInformationFile` (antes devolvia `ERROR_CALL_NOT_IMPLEMENTED`).
+- **CI:** motor XP 52207035394 — L0–L12 e R1 aprovados em hospedeiro moderno (onde os caminhos do XP não são exercitados). Lançador [52213436042](https://github.com/well498/unitech-remote-rustdesk/actions/runs/52213436042), artefato 18017004485, SHA-256 `3be2e2ee00dfd87ec44b1f116460990488c4905163fa1c3f4226a71f67849c1c`; U1–U6b aprovados em Windows Server 2022 x64; ARM64 ainda rodando no momento do registro.
+- **Observação de método:** ao inspecionar a janela da sessão no PC do Wellington pela ferramenta de controle de tela, ela aparecia encolhida; suspeitei ter causado uma das quedas. O registro mostrou que as quedas são do XP e independem disso.
+- **Pendências anotadas:** caixa de erro com título "RustDesk Output" e texto em inglês; `DXGI display enumeration failed` registrado a cada 300 ms no XP; sem áudio/voz no XP; regra de firewall usa `netsh advfirewall` (inexistente no XP); pouco espaço em `C:` no notebook.
+- Sem release, merge ou alteração de VPS.
