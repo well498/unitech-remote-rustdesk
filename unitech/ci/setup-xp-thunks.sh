@@ -32,6 +32,9 @@ for old, new in (
     (b"GetQueuedCompletionStatusEx@24", b"GetQueuedCompletionStatusEX@24"),
     # the undecorated import pointer (used by Rust raw-dylib imports)
     (b"__imp_GetQueuedCompletionStatusEx\x00", b"__imp_GetQueuedCompletionStatusEX\x00"),
+    # NtCancelIoFileEx: replaced by unitech/xp/shims.c (YY-Thunks cannot cancel one request).
+    (b"NtCancelIoFileEx@12", b"NtCancelIoFileEX@12"),
+    (b"__imp_NtCancelIoFileEx\x00", b"__imp_NtCancelIoFileEX\x00"),
 ):
     count = data.count(old)
     print("YY-Thunks symbol renamed:", old, count)

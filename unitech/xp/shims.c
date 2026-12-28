@@ -167,3 +167,174 @@ BOOL WINAPI unitech_GetQueuedCompletionStatusEx(HANDLE port, LPOVERLAPPED_ENTRY 
     *removed = n;
     return TRUE;
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Socket readiness on Windows XP.
+ *
+ * The async runtime (mio) waits for socket events with AFD poll requests and, whenever the set
+ * of events it wants for a socket changes, cancels that one pending request with
+ * NtCancelIoFileEx. Windows XP cannot cancel one request, and the YY-Thunks fallback answers
+ * "not found" without cancelling anything, which mio reads as "already completed": the socket is
+ * then never polled for the new events (seen on real Windows XP as sessions that stop receiving
+ * and end with "Timeout").
+ *
+ * AFD itself offers what is needed, on every Windows version: a new *exclusive* poll on a socket
+ * completes the exclusive poll already pending on it (the technique libuv used on Windows XP).
+ * So, only where NtCancelIoFileEx does not exist:
+ *   - every AFD poll is made exclusive, and its (status block -> AFD handle, socket) is remembered;
+ *   - cancelling a status block submits a throw-away exclusive poll on that socket, with no
+ *     completion-port context, which makes Windows complete the real one as cancelled.
+ * On Windows Vista and later both functions go straight to Windows.
+ */
+#define UNITECH_IOCTL_AFD_POLL 0x00012024
+#define UNITECH_AFD_POLL_ALL 0x000001FF
+#define UNITECH_STATUS_PENDING ((LONG)0x00000103)
+#define UNITECH_STATUS_NOT_FOUND ((LONG)0xC0000225)
+#define UNITECH_SLOTS 4096
+#define UNITECH_PROBES 32
+
+typedef struct {
+    LONG status;
+    ULONG_PTR information;
+} unitech_iosb;
+
+typedef struct {
+    LARGE_INTEGER timeout;
+    ULONG number_of_handles;
+    ULONG exclusive;
+    HANDLE handle;
+    ULONG events;
+    LONG status;
+} unitech_afd_poll_info;
+
+typedef struct {
+    unitech_iosb iosb;
+    unitech_afd_poll_info info;
+} unitech_dummy_poll;
+
+typedef LONG(NTAPI *unitech_ioctl_fn)(HANDLE, HANDLE, PVOID, PVOID, PVOID, ULONG, PVOID, ULONG, PVOID, ULONG);
+typedef LONG(NTAPI *unitech_cancel_ex_fn)(HANDLE, PVOID, PVOID);
+typedef LONG(NTAPI *unitech_cancel_fn)(HANDLE, PVOID);
+
+static struct {
+    PVOID iosb;
+    HANDLE afd;
+    HANDLE socket;
+} unitech_polls[UNITECH_SLOTS];
+
+static struct {
+    HANDLE socket;
+    unitech_dummy_poll *poll;
+} unitech_dummies[UNITECH_SLOTS];
+
+static volatile LONG unitech_afd_lock;
+static volatile LONG unitech_nt_ready;
+static unitech_ioctl_fn unitech_real_ioctl;
+static unitech_cancel_ex_fn unitech_real_cancel_ex;
+static unitech_cancel_fn unitech_real_cancel;
+
+static void unitech_nt_init(void) {
+    if (unitech_nt_ready) return;
+    unitech_real_ioctl = (unitech_ioctl_fn)find("ntdll.dll", "NtDeviceIoControlFile");
+    unitech_real_cancel_ex = (unitech_cancel_ex_fn)find("ntdll.dll", "NtCancelIoFileEx");
+    unitech_real_cancel = (unitech_cancel_fn)find("ntdll.dll", "NtCancelIoFile");
+    InterlockedExchange(&unitech_nt_ready, 1);
+}
+
+static void unitech_lock(void) {
+    while (InterlockedExchange(&unitech_afd_lock, 1)) Sleep(0);
+}
+
+static void unitech_unlock(void) {
+    InterlockedExchange(&unitech_afd_lock, 0);
+}
+
+static unsigned unitech_slot(PVOID key) {
+    ULONG_PTR value = (ULONG_PTR)key;
+    return (unsigned)((value >> 3) ^ (value >> 15)) % UNITECH_SLOTS;
+}
+
+LONG NTAPI unitech_NtDeviceIoControlFile(HANDLE file, HANDLE event, PVOID apc_routine, PVOID apc_context,
+                                         PVOID iosb, ULONG code, PVOID input, ULONG input_size, PVOID output,
+                                         ULONG output_size) {
+    unitech_nt_init();
+    if (!unitech_real_cancel_ex && code == UNITECH_IOCTL_AFD_POLL && input && iosb &&
+        input_size >= sizeof(unitech_afd_poll_info)) {
+        unitech_afd_poll_info *info = (unitech_afd_poll_info *)input;
+        unsigned start = unitech_slot(iosb), i, chosen = start;
+        info->exclusive = TRUE;
+        unitech_lock();
+        for (i = 0; i < UNITECH_PROBES; i++) {
+            unsigned slot = (start + i) % UNITECH_SLOTS;
+            if (unitech_polls[slot].iosb == iosb || unitech_polls[slot].iosb == NULL) {
+                chosen = slot;
+                break;
+            }
+        }
+        unitech_polls[chosen].iosb = iosb;
+        unitech_polls[chosen].afd = file;
+        unitech_polls[chosen].socket = info->handle;
+        unitech_unlock();
+    }
+    return unitech_real_ioctl(file, event, apc_routine, apc_context, iosb, code, input, input_size, output,
+                              output_size);
+}
+
+LONG NTAPI unitech_NtCancelIoFileEx(HANDLE file, PVOID iosb, PVOID result) {
+    HANDLE afd = NULL, socket = NULL;
+    unitech_dummy_poll *dummy = NULL;
+    unsigned start, i, chosen;
+    LONG status;
+    unitech_nt_init();
+    if (unitech_real_cancel_ex) return unitech_real_cancel_ex(file, iosb, result);
+    if (!iosb) return unitech_real_cancel ? unitech_real_cancel(file, result) : UNITECH_STATUS_NOT_FOUND;
+    if (((unitech_iosb *)iosb)->status != UNITECH_STATUS_PENDING) return UNITECH_STATUS_NOT_FOUND;
+
+    unitech_lock();
+    start = unitech_slot(iosb);
+    for (i = 0; i < UNITECH_PROBES; i++) {
+        unsigned slot = (start + i) % UNITECH_SLOTS;
+        if (unitech_polls[slot].iosb == iosb) {
+            afd = unitech_polls[slot].afd;
+            socket = unitech_polls[slot].socket;
+            break;
+        }
+    }
+    if (afd) {
+        /* One throw-away request per socket, reused once Windows has completed it. */
+        start = unitech_slot(socket);
+        chosen = start;
+        for (i = 0; i < UNITECH_PROBES; i++) {
+            unsigned slot = (start + i) % UNITECH_SLOTS;
+            if (unitech_dummies[slot].socket == socket || unitech_dummies[slot].poll == NULL) {
+                chosen = slot;
+                break;
+            }
+        }
+        dummy = unitech_dummies[chosen].poll;
+        if (!dummy || unitech_dummies[chosen].socket != socket || dummy->iosb.status == UNITECH_STATUS_PENDING) {
+            /* Still owned by Windows (or by another socket): leave it alone and take a new one. */
+            dummy = (unitech_dummy_poll *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(*dummy));
+            unitech_dummies[chosen].socket = socket;
+            unitech_dummies[chosen].poll = dummy;
+        }
+        if (dummy) {
+            dummy->iosb.status = UNITECH_STATUS_PENDING;
+            dummy->iosb.information = 0;
+            dummy->info.timeout.QuadPart = 0x7FFFFFFFFFFFFFFFLL;
+            dummy->info.number_of_handles = 1;
+            dummy->info.exclusive = TRUE;
+            dummy->info.handle = socket;
+            dummy->info.events = UNITECH_AFD_POLL_ALL;
+            dummy->info.status = 0;
+        }
+    }
+    unitech_unlock();
+
+    if (!afd || !dummy) return UNITECH_STATUS_NOT_FOUND;
+    /* No APC context: the completion of this request is not posted to the completion port. */
+    status = unitech_real_ioctl(afd, NULL, NULL, NULL, &dummy->iosb, UNITECH_IOCTL_AFD_POLL, &dummy->info,
+                                sizeof(dummy->info), &dummy->info, sizeof(dummy->info));
+    if (status != UNITECH_STATUS_PENDING) dummy->iosb.status = status;
+    return status < 0 ? status : 0;
+}

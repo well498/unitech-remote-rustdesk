@@ -37,6 +37,8 @@ SHIMS MACRO action
     action RtlDosPathNameToNtPathName_U_WithStatus, 16
     action SHCreateMemStream, 8
     action GetQueuedCompletionStatusEx, 24
+    action NtDeviceIoControlFile, 40
+    action NtCancelIoFileEx, 12
 ENDM
 
 SHIMS DECLARE
