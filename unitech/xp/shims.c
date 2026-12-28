@@ -35,14 +35,76 @@ BOOL WINAPI unitech_GetNamedPipeServerSessionId(HANDLE pipe, PULONG id) {
     return FALSE;
 }
 
+/* Windows XP: the same two volume queries the real function makes, through ntdll. */
 BOOL WINAPI unitech_GetVolumeInformationByHandleW(HANDLE file, LPWSTR name, DWORD name_size, LPDWORD serial,
                                                   LPDWORD max_component, LPDWORD flags, LPWSTR fs_name,
                                                   DWORD fs_name_size) {
     typedef BOOL(WINAPI *F)(HANDLE, LPWSTR, DWORD, LPDWORD, LPDWORD, LPDWORD, LPWSTR, DWORD);
+    typedef LONG(NTAPI *Q)(HANDLE, PVOID, PVOID, ULONG, int);
+    typedef ULONG(NTAPI *E)(LONG);
+    struct {
+        LARGE_INTEGER creation_time;
+        ULONG serial;
+        ULONG label_length;
+        BOOLEAN supports_objects;
+        WCHAR label[MAX_PATH + 1];
+    } volume;
+    struct {
+        ULONG attributes;
+        LONG max_component;
+        ULONG name_length;
+        WCHAR name[MAX_PATH + 1];
+    } attribute;
+    ULONG_PTR io_status[2];
+    LONG status;
+    ULONG chars;
     F f = (F)find("kernel32.dll", "GetVolumeInformationByHandleW");
+    Q query = (Q)find("ntdll.dll", "NtQueryVolumeInformationFile");
+    E to_win32 = (E)find("ntdll.dll", "RtlNtStatusToDosError");
     if (f) return f(file, name, name_size, serial, max_component, flags, fs_name, fs_name_size);
-    SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
-    return FALSE;
+    if (!query) {
+        SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
+        return FALSE;
+    }
+    if (name || serial) {
+        ZeroMemory(&volume, sizeof(volume));
+        status = query(file, io_status, &volume, sizeof(volume) - sizeof(WCHAR), 1 /* FileFsVolumeInformation */);
+        if (status < 0) {
+            SetLastError(to_win32 ? to_win32(status) : ERROR_INVALID_FUNCTION);
+            return FALSE;
+        }
+        if (serial) *serial = volume.serial;
+        if (name) {
+            chars = volume.label_length / sizeof(WCHAR);
+            if (chars >= name_size) {
+                SetLastError(ERROR_BAD_LENGTH);
+                return FALSE;
+            }
+            CopyMemory(name, volume.label, chars * sizeof(WCHAR));
+            name[chars] = 0;
+        }
+    }
+    if (max_component || flags || fs_name) {
+        ZeroMemory(&attribute, sizeof(attribute));
+        status = query(file, io_status, &attribute, sizeof(attribute) - sizeof(WCHAR),
+                       5 /* FileFsAttributeInformation */);
+        if (status < 0) {
+            SetLastError(to_win32 ? to_win32(status) : ERROR_INVALID_FUNCTION);
+            return FALSE;
+        }
+        if (max_component) *max_component = (DWORD)attribute.max_component;
+        if (flags) *flags = attribute.attributes;
+        if (fs_name) {
+            chars = attribute.name_length / sizeof(WCHAR);
+            if (chars >= fs_name_size) {
+                SetLastError(ERROR_BAD_LENGTH);
+                return FALSE;
+            }
+            CopyMemory(fs_name, attribute.name, chars * sizeof(WCHAR));
+            fs_name[chars] = 0;
+        }
+    }
+    return TRUE;
 }
 
 BOOL WINAPI unitech_CreateProcessWithTokenW(HANDLE token, DWORD logon_flags, LPCWSTR app, LPWSTR cmd, DWORD flags,
