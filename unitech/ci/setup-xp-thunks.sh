@@ -27,12 +27,19 @@ python3 - "$OBJ" <<'PY'
 import sys
 path = sys.argv[1]
 data = open(path, "rb").read()
-old, new = b"GetQueuedCompletionStatusEx@24", b"GetQueuedCompletionStatusEX@24"
-count = data.count(old)
-print("YY-Thunks GetQueuedCompletionStatusEx symbols renamed:", count)
-if count == 0:
-    sys.exit("GetQueuedCompletionStatusEx@24 not found in the YY-Thunks object")
-open(path, "wb").write(data.replace(old, new))
+total = 0
+for old, new in (
+    (b"GetQueuedCompletionStatusEx@24", b"GetQueuedCompletionStatusEX@24"),
+    # the undecorated import pointer (used by Rust raw-dylib imports)
+    (b"__imp_GetQueuedCompletionStatusEx\x00", b"__imp_GetQueuedCompletionStatusEX\x00"),
+):
+    count = data.count(old)
+    print("YY-Thunks symbol renamed:", old, count)
+    if count == 0:
+        sys.exit("symbol not found in the YY-Thunks object")
+    data = data.replace(old, new)
+    total += count
+open(path, "wb").write(data)
 PY
 echo "UNITECH_YY_THUNKS=$(cygpath -w "$(realpath "$OBJ")")" >> "$GITHUB_ENV"
 echo "UNITECH_VC_LTL=$(cygpath -w "$(realpath "$LTL")")" >> "$GITHUB_ENV"
